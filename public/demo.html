@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acme Inc. — Demo customer website</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #0f172a; background: #ffffff; }
+      .section { background: #ffffff; }
+      .topbar { background: #0f172a; color: #fff; }
+      .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+      .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+      .brand { font-weight: 800; font-size: 20px; }
+      .nav a { color: #cbd5e1; text-decoration: none; margin-left: 22px; font-size: 14px; }
+      .hero { background: linear-gradient(135deg, #eef2ff, #faf5ff); padding: 64px 0; text-align: center; }
+      .hero h1 { font-size: 40px; margin: 0 0 12px; }
+      .hero p { color: #475569; font-size: 18px; margin: 0; }
+      .section { padding: 56px 0; }
+      .section h2 { font-size: 28px; margin: 0 0 6px; }
+      .section .sub { color: #64748b; margin: 0 0 32px; }
+      .banner { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 14px 18px; border-radius: 12px; font-size: 14px; }
+      footer { background: #0f172a; color: #94a3b8; padding: 32px 0; font-size: 14px; text-align: center; }
+      code { background: #1e293b; color: #e2e8f0; padding: 2px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="wrap">
+        <span class="brand">ACME<span style="color:#818cf8">.</span></span>
+        <nav class="nav">
+          <a href="#">Product</a>
+          <a href="#">Pricing</a>
+          <a href="#resources">Resources</a>
+        </nav>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="wrap">
+        <h1>We build great things.</h1>
+        <p>This is a pretend customer website. Everything below the line is powered by EmbedCMS.</p>
+      </div>
+    </section>
+
+    <section class="section" id="resources">
+      <div class="wrap">
+        <h2>Resources</h2>
+        <p class="sub">Blog posts, articles &amp; case studies — managed entirely in EmbedCMS.</p>
+
+        <!-- ▼▼▼ The ONLY thing the customer pastes ▼▼▼ -->
+        <div id="embedcms-content"></div>
+        <!-- ▲▲▲ embed script injected below ▲▲▲ -->
+      </div>
+    </section>
+
+    <footer>© Acme Inc. — demo site for EmbedCMS</footer>
+
+    <script>
+      // In a real customer site, you'd hardcode your key in the snippet. This
+      // demo reads it from ?site=YOUR_KEY so it works with whatever site you create.
+      (function () {
+        var key = new URLSearchParams(location.search).get("site");
+        var mount = document.getElementById("embedcms-content");
+        if (!key) {
+          mount.innerHTML =
+            '<div class="banner">Open this page as <code>/demo.html?site=YOUR_PUBLIC_KEY</code> ' +
+            "(use the “Preview live” button in your dashboard).</div>";
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = "/embed.js";
+        s.setAttribute("data-site", key);
+        s.setAttribute("data-target", "#embedcms-content");
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

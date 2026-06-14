@@ -1,0 +1,62 @@
+// Embed CMS — data model
+// A User owns one or more Sites. Each Site is a "tenant" that gets a public
+// embed key. Posts belong to a Site and are surfaced on the customer's website
+// through the embed script once published.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // SQLite for zero-config local dev. To go to production on Vercel, change
+  // provider to "postgresql" and point DATABASE_URL at a Neon/Postgres URL.
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String // bcrypt hash
+  createdAt DateTime @default(now())
+  sites     Site[]
+}
+
+model Site {
+  id         String   @id @default(cuid())
+  name        String
+  domain      String? // e.g. customer's www.example.com (used for RSS/sitemap URLs)
+  contentPath String   @default("/") // path on the customer site where the embed lives
+  publicKey   String   @unique // pub_xxxxx — used by the embed script
+  themeColor  String   @default("#4f46e5")
+  createdAt   DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts  Post[]
+}
+
+model Post {
+  id         String  @id @default(cuid())
+  title           String
+  slug            String
+  excerpt         String?
+  content         String  @default("") // markdown source
+  coverImage      String?
+  type            String  @default("blog") // blog | article | case-study | resource
+  status          String  @default("draft") // draft | published
+  tags            String? // comma-separated tags
+  metaTitle       String? // SEO <title> override
+  metaDescription String? // SEO meta description override
+
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  siteId String
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug])
+  @@index([siteId, status])
+}

@@ -1,0 +1,233 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { randomBytes } from "crypto";
+import { prisma } from "./db";
+import {
+  hashPassword,
+  verifyPassword,
+  createSession,
+  destroySession,
+  requireUser,
+} from "./auth";
+import { generatePublicKey, slugify } from "./keys";
+import type { FormState } from "./types";
+
+const POST_TYPES = ["blog", "article", "case-study", "resource"];
+
+/* ----------------------------- Authentication ---------------------------- */
+
+export async function signupAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  if (!email || !password) return { error: "Email and password are required." };
+  if (password.length < 8)
+    return { error: "Password must be at least 8 characters." };
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) return { error: "An account with that email already exists." };
+
+  const user = await prisma.user.create({
+    data: { email, name: name || null, password: await hashPassword(password) },
+  });
+  await createSession(user.id);
+  redirect("/dashboard");
+}
+
+export async function loginAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !(await verifyPassword(password, user.password))) {
+    return { error: "Invalid email or password." };
+  }
+  await createSession(user.id);
+  redirect("/dashboard");
+}
+
+export async function logoutAction() {
+  await destroySession();
+  redirect("/login");
+}
+
+/* --------------------------------- Sites ---------------------------------- */
+
+export async function createSiteAction(formData: FormData) {
+  const user = await requireUser();
+  const name = String(formData.get("name") ?? "").trim() || "Untitled site";
+  const domain = String(formData.get("domain") ?? "").trim() || null;
+
+  const site = await prisma.site.create({
+    data: { name, domain, publicKey: generatePublicKey(), userId: user.id },
+  });
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/sites/${site.id}`);
+}
+
+export async function updateSiteAction(formData: FormData) {
+  const user = await requireUser();
+  const siteId = String(formData.get("siteId") ?? "");
+  const site = await prisma.site.findFirst({
+    where: { id: siteId, userId: user.id },
+  });
+  if (!site) redirect("/dashboard");
+
+  await prisma.site.update({
+    where: { id: site.id },
+    data: {
+      name: String(formData.get("name") ?? site.name).trim() || site.name,
+      domain: String(formData.get("domain") ?? "").trim() || null,
+      themeColor: String(formData.get("themeColor") ?? site.themeColor),
+    },
+  });
+  revalidatePath(`/dashboard/sites/${site.id}`);
+}
+
+export async function deleteSiteAction(formData: FormData) {
+  const user = await requireUser();
+  const siteId = String(formData.get("siteId") ?? "");
+  await prisma.site.deleteMany({ where: { id: siteId, userId: user.id } });
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
+}
+
+/* --------------------------------- Posts ---------------------------------- */
+
+async function uniqueSlug(siteId: string, base: string, ignoreId?: string) {
+  const slug = slugify(base) || "post";
+  let candidate = slug;
+  for (let i = 0; i < 50; i++) {
+    const clash = await prisma.post.findFirst({
+      where: { siteId, slug: candidate, ...(ignoreId ? { NOT: { id: ignoreId } } : {}) },
+      select: { id: true },
+    });
+    if (!clash) return candidate;
+    candidate = `${slug}-${randomBytes(2).toString("hex")}`;
+  }
+  return `${slug}-${randomBytes(4).toString("hex")}`;
+}
+
+export async function savePostAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const user = await requireUser();
+  const siteId = String(formData.get("siteId") ?? "");
+  const postId = String(formData.get("postId") ?? "");
+  const intent = String(formData.get("intent") ?? "save"); // save | publish | unpublish
+
+  const site = await prisma.site.findFirst({
+    where: { id: siteId, userId: user.id },
+    select: { id: true },
+  });
+  if (!site) return { error: "Site not found." };
+
+  const title = String(formData.get("title") ?? "").trim();
+  if (!title) return { error: "A title is required." };
+
+  let type = String(formData.get("type") ?? "blog");
+  if (!POST_TYPES.includes(type)) type = "blog";
+
+  const tags =
+    String(formData.get("tags") ?? "")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .join(", ") || null;
+
+  const data = {
+    title,
+    excerpt: String(formData.get("excerpt") ?? "").trim() || null,
+    coverImage: String(formData.get("coverImage") ?? "").trim() || null,
+    content: String(formData.get("content") ?? ""),
+    type,
+    tags,
+    metaTitle: String(formData.get("metaTitle") ?? "").trim() || null,
+    metaDescription:
+      String(formData.get("metaDescription") ?? "").trim() || null,
+  };
+
+  // Optional scheduled publish date (datetime-local). A future date means the
+  // post is "scheduled": the public API only returns posts whose publishedAt
+  // has passed, so it goes live automatically — no cron required.
+  const publishDateRaw = String(formData.get("publishDate") ?? "").trim();
+  const parsedDate = publishDateRaw ? new Date(publishDateRaw) : null;
+  const validDate =
+    parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : null;
+
+  // Existing post: verify ownership.
+  const existing = postId
+    ? await prisma.post.findFirst({ where: { id: postId, siteId: site.id } })
+    : null;
+
+  const slugInput = String(formData.get("slug") ?? "").trim() || title;
+
+  // Resolve status + publishedAt from the button that was pressed.
+  let status = existing?.status ?? "draft";
+  let publishedAt = existing?.publishedAt ?? null;
+  if (intent === "publish") {
+    status = "published";
+    publishedAt = validDate ?? publishedAt ?? new Date();
+  } else if (intent === "unpublish") {
+    status = "draft";
+  } else if (status === "published" && validDate) {
+    // Re-saving a live/scheduled post with a new date reschedules it.
+    publishedAt = validDate;
+  }
+
+  if (existing) {
+    const slug =
+      slugify(slugInput) === existing.slug
+        ? existing.slug
+        : await uniqueSlug(site.id, slugInput, existing.id);
+    await prisma.post.update({
+      where: { id: existing.id },
+      data: { ...data, slug, status, publishedAt },
+    });
+    revalidatePath(`/dashboard/sites/${site.id}`);
+    const scheduled =
+      status === "published" && !!publishedAt && publishedAt.getTime() > Date.now();
+    return {
+      ok: true,
+      message:
+        intent === "unpublish"
+          ? "Unpublished — hidden from connected sites."
+          : scheduled
+          ? `Scheduled for ${publishedAt!.toLocaleString()} — it will go live automatically.`
+          : intent === "publish"
+          ? "Published — it's now live on connected sites."
+          : "Saved.",
+    };
+  }
+
+  const slug = await uniqueSlug(site.id, slugInput);
+  const created = await prisma.post.create({
+    data: { ...data, slug, status, publishedAt, siteId: site.id },
+  });
+  revalidatePath(`/dashboard/sites/${site.id}`);
+  redirect(`/dashboard/sites/${site.id}/posts/${created.id}`);
+}
+
+export async function deletePostAction(formData: FormData) {
+  const user = await requireUser();
+  const postId = String(formData.get("postId") ?? "");
+  const post = await prisma.post.findFirst({
+    where: { id: postId },
+    include: { site: { select: { userId: true, id: true } } },
+  });
+  if (!post || post.site.userId !== user.id) redirect("/dashboard");
+
+  await prisma.post.delete({ where: { id: post.id } });
+  revalidatePath(`/dashboard/sites/${post.site.id}`);
+  redirect(`/dashboard/sites/${post.site.id}`);
+}
