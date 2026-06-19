@@ -1,8 +1,9 @@
 /*!
  * EmbedCMS embed script
- * Paste on any site:
- *   <div id="embedcms-content"></div>
- *   <script src="https://YOUR_HOST/embed.js" data-site="pub_xxx" data-target="#embedcms-content"></script>
+ *
+ * GTM-style install — paste once in your <head>:
+ *   <script src="https://YOUR_HOST/embed.js" data-site="pub_xxx" data-target="#my-content" defer></script>
+ *   <div id="my-content"></div>   ← place this where content should appear in <body>
  *
  * Optional attributes:
  *   data-type="blog"      filter to one content type (blog|article|case-study|resource)
@@ -35,7 +36,15 @@
   var root = target ? document.querySelector(target) : null;
   if (!root) {
     root = document.createElement("div");
-    script.parentNode.insertBefore(root, script.nextSibling);
+    // When the script lives in <head> (deferred / GTM-style) there is no
+    // visible sibling to insert after, so fall back to appending to <body>.
+    var inHead = script.parentNode &&
+      script.parentNode.nodeName.toUpperCase() === "HEAD";
+    if (inHead || !script.parentNode) {
+      document.body.appendChild(root);
+    } else {
+      script.parentNode.insertBefore(root, script.nextSibling);
+    }
   }
   root.classList.add("ecms-root");
 

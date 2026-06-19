@@ -8,9 +8,7 @@ generator client {
 }
 
 datasource db {
-  // SQLite for zero-config local dev. To go to production on Vercel, change
-  // provider to "postgresql" and point DATABASE_URL at a Neon/Postgres URL.
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
