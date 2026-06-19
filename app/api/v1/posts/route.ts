@@ -38,13 +38,13 @@ export async function GET(request: Request) {
     status: "published",
     publishedAt: { lte: new Date() },
     ...(type ? { type } : {}),
-    ...(tag ? { tags: { contains: tag } } : {}),
+    ...(tag ? { tags: { contains: tag, mode: "insensitive" as const } } : {}),
     ...(q
       ? {
           OR: [
-            { title: { contains: q } },
-            { excerpt: { contains: q } },
-            { tags: { contains: q } },
+            { title: { contains: q, mode: "insensitive" as const } },
+            { excerpt: { contains: q, mode: "insensitive" as const } },
+            { tags: { contains: q, mode: "insensitive" as const } },
           ],
         }
       : {}),
