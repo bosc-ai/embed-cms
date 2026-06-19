@@ -69,3 +69,11 @@ export async function requireUser() {
   if (!user) redirect("/login");
   return user;
 }
+
+/** Require a super-admin. Redirects to /login if not signed in, /dashboard if not admin. */
+export async function requireSuperAdmin() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "superadmin") redirect("/dashboard");
+  return user;
+}

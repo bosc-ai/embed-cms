@@ -147,14 +147,14 @@ export default function PostEditor({
   }
 
   const tbBtn =
-    "rounded px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100";
+    "rounded px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100";
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/dashboard/sites/${siteId}`}
-          className="text-sm text-slate-500 hover:text-slate-700"
+          className="text-sm text-zinc-500 hover:text-zinc-700"
         >
           ← Back to site
         </Link>
@@ -188,17 +188,17 @@ export default function PostEditor({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Post title"
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-xl font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+          className="input px-4 py-3 text-xl font-semibold"
         />
 
         {/* Meta row */}
         <div className="grid gap-4 sm:grid-cols-3">
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Type</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-700">Type</span>
             <select
               name="type"
               defaultValue={post?.type ?? "blog"}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="select"
             >
               {TYPES.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -208,14 +208,14 @@ export default function PostEditor({
             </select>
           </label>
           <label className="sm:col-span-2">
-            <span className="mb-1 block text-sm font-medium text-slate-700">
-              Slug <span className="text-slate-400">(optional — auto from title)</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-700">
+              Slug <span className="text-zinc-400">(optional — auto from title)</span>
             </span>
             <input
               name="slug"
               defaultValue={post?.slug ?? ""}
               placeholder="my-post"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="input"
             />
           </label>
         </div>
@@ -223,42 +223,42 @@ export default function PostEditor({
         {/* Excerpt + tags */}
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Excerpt</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-700">Excerpt</span>
             <input
               name="excerpt"
               defaultValue={post?.excerpt ?? ""}
               placeholder="Short summary shown in the list"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="input"
             />
           </label>
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">
-              Tags <span className="text-slate-400">(comma-separated)</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-700">
+              Tags <span className="text-zinc-400">(comma-separated)</span>
             </span>
             <input
               name="tags"
               defaultValue={post?.tags ?? ""}
               placeholder="growth, product, seo"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="input"
             />
           </label>
         </div>
 
         {/* Cover image */}
         <div>
-          <span className="mb-1 block text-sm font-medium text-slate-700">Cover image</span>
+          <span className="mb-1 block text-sm font-medium text-zinc-700">Cover image</span>
           <div className="flex gap-2">
             <input
               name="coverImage"
               value={cover}
               onChange={(e) => setCover(e.target.value)}
               placeholder="https://…/image.jpg or upload →"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="input"
             />
             <button
               type="button"
               onClick={() => coverInputRef.current?.click()}
-              className="shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="shrink-0 rounded-lg border border-[var(--border)] bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
             >
               Upload
             </button>
@@ -276,15 +276,15 @@ export default function PostEditor({
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-700">
-                Content <span className="text-slate-400">(Markdown)</span>
+              <span className="text-sm font-medium text-zinc-700">
+                Content <span className="text-zinc-400">(Markdown)</span>
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-zinc-400">
                 {words} words · {readingTime} min read
               </span>
             </div>
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 border-slate-300 bg-slate-50 px-2 py-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 border-[var(--border)] bg-zinc-50 px-2 py-1">
               <button type="button" className={tbBtn} onClick={() => surround("**")} title="Bold">
                 <strong>B</strong>
               </button>
@@ -334,15 +334,15 @@ export default function PostEditor({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={"# Heading\n\nWrite your post in **Markdown**…"}
-              className="h-[26rem] w-full resize-y rounded-b-lg border border-slate-300 bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="h-[26rem] w-full resize-y rounded-b-lg border border-[var(--border)] bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
             />
             {uploadError && (
               <p className="mt-1 text-sm text-red-600">{uploadError}</p>
             )}
           </div>
           <div>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Preview</span>
-            <div className="h-[29.5rem] overflow-y-auto rounded-lg border border-slate-200 bg-white p-5">
+            <span className="mb-1 block text-sm font-medium text-zinc-700">Preview</span>
+            <div className="h-[29.5rem] overflow-y-auto rounded-lg border border-[var(--border)] bg-white p-5">
               {cover && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={cover} alt="" className="mb-4 w-full rounded-lg object-cover" />
@@ -354,42 +354,42 @@ export default function PostEditor({
         </div>
 
         {/* SEO + scheduling */}
-        <details className="rounded-lg border border-slate-200 bg-white">
-          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-slate-700">
+        <details className="rounded-lg border border-[var(--border)] bg-white">
+          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-zinc-700">
             SEO &amp; scheduling
           </summary>
-          <div className="grid gap-4 border-t border-slate-200 p-4 sm:grid-cols-2">
+          <div className="grid gap-4 border-t border-[var(--border)] p-4 sm:grid-cols-2">
             <label>
-              <span className="mb-1 block text-sm font-medium text-slate-700">
-                SEO title <span className="text-slate-400">(defaults to post title)</span>
+              <span className="mb-1 block text-sm font-medium text-zinc-700">
+                SEO title <span className="text-zinc-400">(defaults to post title)</span>
               </span>
               <input
                 name="metaTitle"
                 defaultValue={post?.metaTitle ?? ""}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+                className="input"
               />
             </label>
             <label>
-              <span className="mb-1 block text-sm font-medium text-slate-700">Publish date</span>
+              <span className="mb-1 block text-sm font-medium text-zinc-700">Publish date</span>
               <input
                 type="datetime-local"
                 value={publishDate}
                 onChange={(e) => setPublishDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+                className="input"
               />
-              <span className="mt-1 block text-xs text-slate-400">
+              <span className="mt-1 block text-xs text-zinc-400">
                 Set a future date to schedule. It goes live automatically.
               </span>
             </label>
             <label className="sm:col-span-2">
-              <span className="mb-1 block text-sm font-medium text-slate-700">
-                SEO description <span className="text-slate-400">(defaults to excerpt)</span>
+              <span className="mb-1 block text-sm font-medium text-zinc-700">
+                SEO description <span className="text-zinc-400">(defaults to excerpt)</span>
               </span>
               <textarea
                 name="metaDescription"
                 defaultValue={post?.metaDescription ?? ""}
                 rows={2}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+                className="input"
               />
             </label>
           </div>
@@ -410,7 +410,7 @@ export default function PostEditor({
             name="intent"
             value="save"
             disabled={pending}
-            className="rounded-lg border border-slate-300 bg-white px-5 py-2 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className="btn btn-secondary"
           >
             {pending ? "Saving…" : "Save"}
           </button>
@@ -421,7 +421,7 @@ export default function PostEditor({
               name="intent"
               value="unpublish"
               disabled={pending}
-              className="rounded-lg border border-amber-300 bg-amber-50 px-5 py-2 font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60"
+              className="btn border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
             >
               Unpublish
             </button>
@@ -431,7 +431,7 @@ export default function PostEditor({
               name="intent"
               value="publish"
               disabled={pending}
-              className="rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-60"
+              className="btn btn-primary"
             >
               {publishDate && new Date(publishDate).getTime() > Date.now()
                 ? "Schedule"
@@ -442,7 +442,7 @@ export default function PostEditor({
       </form>
 
       {post && (
-        <form action={deletePostAction} className="border-t border-slate-200 pt-5">
+        <form action={deletePostAction} className="border-t border-[var(--border)] pt-5">
           <input type="hidden" name="postId" value={post.id} />
           <ConfirmButton
             message={`Delete "${post.title}"? This cannot be undone.`}

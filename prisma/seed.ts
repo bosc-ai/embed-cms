@@ -4,6 +4,18 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  // Super-admin — platform-wide oversight.
+  await prisma.user.upsert({
+    where: { email: "admin@serves.in" },
+    update: { role: "superadmin" },
+    create: {
+      email: "admin@serves.in",
+      name: "Super Admin",
+      role: "superadmin",
+      password: await bcrypt.hash("admin@2003", 10),
+    },
+  });
+
   const user = await prisma.user.upsert({
     where: { email: "demo@beegru.com" },
     update: {},

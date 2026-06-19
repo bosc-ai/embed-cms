@@ -18,6 +18,7 @@ model User {
   email     String   @unique
   name      String?
   password  String // bcrypt hash
+  role      String   @default("user") // user | superadmin
   createdAt DateTime @default(now())
   sites     Site[]
 }

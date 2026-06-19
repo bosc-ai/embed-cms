@@ -10,7 +10,8 @@ import ConfirmButton from "@/components/ConfirmButton";
 async function getBaseUrl() {
   const h = await headers();
   const host = h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
+  const proto =
+    h.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
 
@@ -20,6 +21,15 @@ const TYPE_LABELS: Record<string, string> = {
   "case-study": "Case study",
   resource: "Resource",
 };
+
+function postBadge(status: string, publishedAt: Date | null) {
+  const scheduled =
+    status === "published" && publishedAt && publishedAt.getTime() > Date.now();
+  if (scheduled) return <span className="badge badge-sky">Scheduled</span>;
+  if (status === "published")
+    return <span className="badge badge-green">Published</span>;
+  return <span className="badge badge-amber">Draft</span>;
+}
 
 export default async function SitePage({
   params,
@@ -36,28 +46,31 @@ export default async function SitePage({
   if (!site) notFound();
 
   const baseUrl = await getBaseUrl();
+  const publishedCount = site.posts.filter((p) => p.status === "published").length;
 
   return (
     <div className="space-y-8">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/dashboard" className="text-sm text-slate-500 hover:text-slate-700">
-            ← All sites
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold">{site.name}</h1>
+        <div className="flex items-center gap-3">
+          <span
+            className="h-4 w-4 rounded-full"
+            style={{ background: site.themeColor }}
+          />
+          <h1 className="text-2xl font-bold tracking-tight">{site.name}</h1>
         </div>
         <div className="flex gap-2">
           <a
             href={`/demo.html?site=${site.publicKey}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="btn btn-secondary btn-sm"
           >
             Preview live ↗
           </a>
           <Link
             href={`/dashboard/sites/${site.id}/posts/new`}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+            className="btn btn-primary btn-sm"
           >
             + New post
           </Link>
@@ -65,15 +78,42 @@ export default async function SitePage({
       </div>
 
       {/* Embed snippet */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="card card-pad">
         <EmbedSnippet baseUrl={baseUrl} publicKey={site.publicKey} />
+      </section>
+
+      {/* Export — content ownership */}
+      <section className="card card-pad">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <h2 className="font-semibold">Export this site</h2>
+            <p className="mt-1 text-sm text-zinc-500">
+              Download every published post as a ready-to-host website — HTML pages,
+              Markdown source, images, RSS &amp; sitemap. It&apos;s fully self-contained:
+              host it on your own domain and your content stays yours, even if you stop
+              using EmbedCMS.
+            </p>
+          </div>
+          <a
+            href={`/api/sites/${site.id}/export`}
+            className="btn btn-secondary shrink-0"
+          >
+            ⬇ Export site
+          </a>
+        </div>
       </section>
 
       {/* Posts */}
       <section>
-        <h2 className="mb-3 font-semibold">Posts</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold">
+            Posts <span className="text-sm font-normal text-zinc-400">
+              ({publishedCount} live)
+            </span>
+          </h2>
+        </div>
         {site.posts.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+          <p className="rounded-2xl border border-dashed border-[var(--border)] p-12 text-center text-sm text-zinc-500">
             No posts yet.{" "}
             <Link
               href={`/dashboard/sites/${site.id}/posts/new`}
@@ -84,29 +124,21 @@ export default async function SitePage({
             .
           </p>
         ) : (
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <ul className="card divide-y divide-[var(--border)] overflow-hidden">
             {site.posts.map((post) => (
               <li key={post.id}>
                 <Link
                   href={`/dashboard/sites/${site.id}/posts/${post.id}`}
-                  className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50"
+                  className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-zinc-50"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium">{post.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-zinc-500">
                       {TYPE_LABELS[post.type] ?? post.type} · updated{" "}
                       {post.updatedAt.toLocaleDateString()}
                     </p>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      post.status === "published"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-amber-100 text-amber-700"
-                    }`}
-                  >
-                    {post.status === "published" ? "Published" : "Draft"}
-                  </span>
+                  {postBadge(post.status, post.publishedAt)}
                 </Link>
               </li>
             ))}
@@ -115,52 +147,42 @@ export default async function SitePage({
       </section>
 
       {/* Settings */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="card card-pad">
         <h2 className="font-semibold">Site settings</h2>
         <form action={updateSiteAction} className="mt-4 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="siteId" value={site.id} />
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Name</span>
-            <input
-              name="name"
-              defaultValue={site.name}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
-            />
+            <span className="label">Name</span>
+            <input name="name" defaultValue={site.name} className="input" />
           </label>
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">Domain</span>
+            <span className="label">Domain</span>
             <input
               name="domain"
               defaultValue={site.domain ?? ""}
               placeholder="www.acme.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
+              className="input"
             />
           </label>
           <label>
-            <span className="mb-1 block text-sm font-medium text-slate-700">
-              Accent color
-            </span>
+            <span className="label">Accent color</span>
             <input
               type="color"
               name="themeColor"
               defaultValue={site.themeColor}
-              className="h-10 w-20 cursor-pointer rounded-lg border border-slate-300"
+              className="h-10 w-20 cursor-pointer rounded-lg border border-[var(--border)]"
             />
           </label>
           <div className="flex items-end">
-            <button className="rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:opacity-90">
-              Save settings
-            </button>
+            <button className="btn btn-primary">Save settings</button>
           </div>
         </form>
 
-        <div className="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-500">
-          <p>
-            Public key:{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-              {site.publicKey}
-            </code>
-          </p>
+        <div className="mt-6 border-t border-[var(--border)] pt-4 text-sm text-zinc-500">
+          Public key:{" "}
+          <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700">
+            {site.publicKey}
+          </code>
         </div>
       </section>
 
@@ -168,13 +190,13 @@ export default async function SitePage({
       <section className="rounded-2xl border border-red-200 bg-red-50 p-6">
         <h2 className="font-semibold text-red-800">Delete site</h2>
         <p className="mt-1 text-sm text-red-700">
-          Permanently deletes this site and all its posts. This cannot be undone.
+          Permanently deletes this site and all its posts. Export first if you want a copy.
         </p>
         <form action={deleteSiteAction} className="mt-3">
           <input type="hidden" name="siteId" value={site.id} />
           <ConfirmButton
             message={`Delete "${site.name}" and all its posts? This cannot be undone.`}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+            className="btn btn-danger btn-sm"
           >
             Delete site
           </ConfirmButton>

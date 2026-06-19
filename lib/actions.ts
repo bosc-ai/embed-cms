@@ -10,6 +10,7 @@ import {
   createSession,
   destroySession,
   requireUser,
+  requireSuperAdmin,
 } from "./auth";
 import { generatePublicKey, slugify } from "./keys";
 import type { FormState } from "./types";
@@ -230,4 +231,27 @@ export async function deletePostAction(formData: FormData) {
   await prisma.post.delete({ where: { id: post.id } });
   revalidatePath(`/dashboard/sites/${post.site.id}`);
   redirect(`/dashboard/sites/${post.site.id}`);
+}
+
+/* ------------------------------ Super admin ------------------------------- */
+
+export async function adminDeleteSiteAction(formData: FormData) {
+  await requireSuperAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  await prisma.site.deleteMany({ where: { id: siteId } });
+  revalidatePath("/admin");
+}
+
+export async function adminDeleteUserAction(formData: FormData) {
+  await requireSuperAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  // Never delete another super-admin — prevents accidental platform lockout.
+  if (target && target.role !== "superadmin") {
+    await prisma.user.delete({ where: { id: userId } });
+  }
+  revalidatePath("/admin");
 }

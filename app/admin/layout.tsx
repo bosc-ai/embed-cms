@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { requireSuperAdmin } from "@/lib/auth";
+import { logoutAction } from "@/lib/actions";
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const user = await requireSuperAdmin();
+
+  return (
+    <div className="flex-1">
+      <header className="border-b border-[var(--border)] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+          <div className="flex items-center gap-3">
+            <span className="text-lg font-bold tracking-tight">
+              Embed<span className="text-brand">CMS</span>
+            </span>
+            <span className="badge badge-zinc">🛡️ Super admin</span>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <Link href="/dashboard" className="btn btn-ghost btn-sm">
+              My dashboard
+            </Link>
+            <span className="hidden text-zinc-500 sm:inline">{user.email}</span>
+            <form action={logoutAction}>
+              <button className="btn btn-secondary btn-sm">Log out</button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+    </div>
+  );
+}
