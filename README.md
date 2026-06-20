@@ -152,14 +152,35 @@ If the platform lets you insert raw HTML on a page, the snippet works. The `<div
 
 ---
 
+## What the embed gives you out of the box
+
+From a **single `<head>` script**, the widget renders a complete content section — no pages to build, nothing for the customer to wire up:
+
+- **List view** — responsive card grid (or list) with cover, type, title, excerpt, tags, date, reading time, author
+- **Live search** — debounced full-text search box
+- **Filters** — type tabs and tag chips, auto-derived from the published library
+- **Single-post view** — full article with cover, tags, share buttons (copy link, X, LinkedIn, WhatsApp) and **"More to read"** related posts
+- **Deep links + back/forward** — each post gets a shareable `?post=slug` URL
+- **SEO on the fly** — sets `<title>`, meta description, Open Graph, Twitter Card, canonical, and **JSON-LD `Article` structured data** per post
+- **Light / dark / auto** theming, accent color inherited from your site settings
+- **Loading skeletons**, empty states, and graceful errors
+- Zero dependencies, ~12 KB, works on any site
+
 ## Embed script attributes
 
 | Attribute | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `data-site` | Yes | — | Your public site key (`pub_xxx`) from the dashboard |
-| `data-target` | No | auto-inserts after `<script>` | CSS selector for the container element |
-| `data-type` | No | all types | Show only one content type: `blog`, `article`, `case-study`, or `resource` |
+| `data-target` | No | auto-creates a container | CSS selector for the mount element. If omitted (or in `<head>`), the widget creates its own container |
+| `data-type` | No | all types | Lock to one content type: `blog`, `article`, `case-study`, or `resource` (also hides the type tabs) |
+| `data-view` | No | `grid` | `grid` or `list` layout |
+| `data-search` | No | `true` | Show the search box (`false` to hide) |
+| `data-filters` | No | `true` | Show type/tag filter chips (`false` to hide) |
+| `data-limit` | No | `9` | Posts per page (Load more fetches the next page) |
 | `data-param` | No | `post` | URL query param for single-post deep links (e.g. `?post=my-article`) |
+| `data-accent` | No | site theme color | Override the accent color (any CSS color) |
+| `data-heading` | No | — | Optional heading rendered above the list |
+| `data-theme` | No | `light` | `light`, `dark`, or `auto` (follows the visitor's OS) |
 
 **Tip — multiple embeds on one site:** Use `data-type` to split content by section. A blog page shows `blog`, a resources page shows `case-study` — both pull from the same EmbedCMS site key.
 
@@ -290,6 +311,23 @@ curl "https://YOUR_HOST/api/v1/posts/welcome-to-our-blog?site=pub_xxxxxxxx"
 ```
 
 `contentHtml` is sanitized server-side and safe to inject directly into the DOM.
+
+### Facets (types & tags)
+
+```
+GET /api/v1/meta?site=KEY
+```
+
+Returns the content types and tags in use (with counts) — powers the embed's filter chips.
+
+```json
+{
+  "site": { "name": "Acme Blog", "themeColor": "#4f46e5" },
+  "total": 3,
+  "types": [{ "type": "blog", "count": 1 }, { "type": "article", "count": 1 }],
+  "tags": [{ "tag": "seo", "count": 1 }, { "tag": "growth", "count": 1 }]
+}
+```
 
 ### RSS feed
 
