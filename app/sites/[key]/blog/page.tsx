@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSiteByKey, listPublished } from "@/lib/blog";
+import { getSiteByKey, listPublished, blogUrls } from "@/lib/blog";
 import { BlogIndex } from "@/components/HostedBlog";
+import { originFromHeaders } from "@/lib/reqUrl";
 
 export const revalidate = 60;
 
@@ -28,5 +29,14 @@ export default async function SiteBlogIndex({
   const site = await getSiteByKey(key);
   if (!site) notFound();
   const posts = await listPublished(site.id);
-  return <BlogIndex site={site} posts={posts} basePath={`/sites/${key}/blog`} />;
+  const origin = await originFromHeaders();
+  const urls = blogUrls({ blogBaseUrl: site.blogBaseUrl, key, fallbackOrigin: origin });
+  return (
+    <BlogIndex
+      site={site}
+      posts={posts}
+      basePath={urls.basePath}
+      homeHref={urls.basePath || "/"}
+    />
+  );
 }

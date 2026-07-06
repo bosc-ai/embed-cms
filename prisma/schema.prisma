@@ -30,6 +30,7 @@ model Site {
   contentPath  String   @default("/") // path on the customer site where the embed lives
   publicKey    String   @unique // pub_xxxxx — used by the embed script
   customDomain String?  @unique // e.g. blog.customer.com — serves real SSR blog pages
+  blogBaseUrl  String? // customer's public blog URL, e.g. https://site.com/blog — drives self-canonical + links
   themeColor   String   @default("#4f46e5")
   createdAt    DateTime @default(now())
 

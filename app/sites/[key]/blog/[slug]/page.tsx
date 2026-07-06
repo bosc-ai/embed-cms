@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSiteByKey, getPublishedPost, listRelated } from "@/lib/blog";
+import { getSiteByKey, getPublishedPost, listRelated, blogUrls } from "@/lib/blog";
 import { BlogArticle } from "@/components/HostedBlog";
 import { originFromHeaders } from "@/lib/reqUrl";
 
@@ -18,7 +18,8 @@ export async function generateMetadata({
   if (!post) return { title: "Not found" };
 
   const origin = await originFromHeaders();
-  const canonical = `${origin}/sites/${key}/blog/${slug}`;
+  const urls = blogUrls({ blogBaseUrl: site.blogBaseUrl, key, fallbackOrigin: origin });
+  const canonical = urls.canonicalFor(slug);
   const title = post.metaTitle || post.title;
   const description = post.metaDescription || post.excerpt || undefined;
 
@@ -56,14 +57,15 @@ export default async function SiteBlogPost({
   if (!post) notFound();
   const related = await listRelated(site.id, slug);
   const origin = await originFromHeaders();
+  const urls = blogUrls({ blogBaseUrl: site.blogBaseUrl, key, fallbackOrigin: origin });
 
   return (
     <BlogArticle
       site={site}
       post={post}
       related={related}
-      basePath={`/sites/${key}/blog`}
-      canonicalUrl={`${origin}/sites/${key}/blog/${slug}`}
+      basePath={urls.basePath}
+      canonicalUrl={urls.canonicalFor(slug)}
     />
   );
 }

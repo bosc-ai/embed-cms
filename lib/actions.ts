@@ -92,6 +92,9 @@ export async function updateSiteAction(formData: FormData) {
       .replace(/:\d+$/, "")
       .trim() || null;
 
+  const blogBaseUrl =
+    String(formData.get("blogBaseUrl") ?? "").trim().replace(/\/+$/, "") || null;
+
   try {
     await prisma.site.update({
       where: { id: site.id },
@@ -99,17 +102,19 @@ export async function updateSiteAction(formData: FormData) {
         name: String(formData.get("name") ?? site.name).trim() || site.name,
         domain: String(formData.get("domain") ?? "").trim() || null,
         customDomain,
+        blogBaseUrl,
         themeColor: String(formData.get("themeColor") ?? site.themeColor),
       },
     });
   } catch {
     // A unique-constraint clash on customDomain (already used by another site)
-    // — save everything except the domain so the form doesn't hard-fail.
+    // — save everything except that domain so the form doesn't hard-fail.
     await prisma.site.update({
       where: { id: site.id },
       data: {
         name: String(formData.get("name") ?? site.name).trim() || site.name,
         domain: String(formData.get("domain") ?? "").trim() || null,
+        blogBaseUrl,
         themeColor: String(formData.get("themeColor") ?? site.themeColor),
       },
     });

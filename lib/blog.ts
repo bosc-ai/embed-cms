@@ -8,7 +8,43 @@ export type BlogSite = {
   name: string;
   themeColor: string;
   author: string;
+  blogBaseUrl: string | null;
 };
+
+/**
+ * Resolve the public URLs for a site's blog. When the customer has set their
+ * real blog URL (e.g. https://sheetpilot.in/blog), canonical/OG links and the
+ * internal navigation all use THAT — so pages served on their main domain via a
+ * reverse proxy carry a correct self-referencing canonical (no cross-domain
+ * canonical, no redirect). Otherwise we fall back to the hosted URL on our app.
+ */
+export function blogUrls(opts: {
+  blogBaseUrl: string | null;
+  key?: string;
+  fallbackOrigin: string;
+}): { basePath: string; indexUrl: string; canonicalFor: (slug: string) => string } {
+  if (opts.blogBaseUrl) {
+    const clean = opts.blogBaseUrl.trim().replace(/\/+$/, "");
+    let path = "/";
+    try {
+      path = new URL(clean).pathname || "/";
+    } catch {
+      /* not an absolute URL — treat as-is below */
+    }
+    const basePath = path === "/" ? "" : path.replace(/\/+$/, "");
+    return {
+      basePath,
+      indexUrl: clean,
+      canonicalFor: (slug: string) => `${clean}/${slug}`,
+    };
+  }
+  const base = `${opts.fallbackOrigin}/sites/${opts.key}/blog`;
+  return {
+    basePath: `/sites/${opts.key}/blog`,
+    indexUrl: base,
+    canonicalFor: (slug: string) => `${base}/${slug}`,
+  };
+}
 
 export type BlogListItem = {
   title: string;
@@ -28,19 +64,34 @@ export type BlogPost = BlogListItem & {
   updatedAt: Date;
 };
 
-function toSite(site: { id: string; name: string; themeColor: string; user: { name: string | null } | null }): BlogSite {
+function toSite(site: {
+  id: string;
+  name: string;
+  themeColor: string;
+  blogBaseUrl: string | null;
+  user: { name: string | null } | null;
+}): BlogSite {
   return {
     id: site.id,
     name: site.name,
     themeColor: site.themeColor,
     author: site.user?.name || "Team",
+    blogBaseUrl: site.blogBaseUrl,
   };
 }
+
+const SITE_SELECT = {
+  id: true,
+  name: true,
+  themeColor: true,
+  blogBaseUrl: true,
+  user: { select: { name: true } },
+} as const;
 
 export async function getSiteByKey(publicKey: string): Promise<BlogSite | null> {
   const site = await prisma.site.findUnique({
     where: { publicKey },
-    select: { id: true, name: true, themeColor: true, user: { select: { name: true } } },
+    select: SITE_SELECT,
   });
   return site ? toSite(site) : null;
 }
@@ -48,7 +99,7 @@ export async function getSiteByKey(publicKey: string): Promise<BlogSite | null> 
 export async function getSiteByDomain(customDomain: string): Promise<BlogSite | null> {
   const site = await prisma.site.findUnique({
     where: { customDomain },
-    select: { id: true, name: true, themeColor: true, user: { select: { name: true } } },
+    select: SITE_SELECT,
   });
   return site ? toSite(site) : null;
 }

@@ -89,6 +89,7 @@ export default async function SitePage({
         baseUrl={baseUrl}
         publicKey={site.publicKey}
         customDomain={site.customDomain}
+        blogBaseUrl={site.blogBaseUrl}
       />
 
       {/* Export — content ownership */}
@@ -173,14 +174,25 @@ export default async function SitePage({
               className="input"
             />
           </label>
-          <label className="sm:col-span-2">
+          <label>
             <span className="label">
-              Blog domain <span className="hint">(subdomain for real SEO pages)</span>
+              Blog subdomain <span className="hint">(optional — Option A)</span>
             </span>
             <input
               name="customDomain"
               defaultValue={site.customDomain ?? ""}
               placeholder="blog.yourdomain.com"
+              className="input"
+            />
+          </label>
+          <label>
+            <span className="label">
+              Public blog URL <span className="hint">(sets the SEO canonical)</span>
+            </span>
+            <input
+              name="blogBaseUrl"
+              defaultValue={site.blogBaseUrl ?? ""}
+              placeholder="https://yourdomain.com/blog"
               className="input"
             />
           </label>
@@ -230,34 +242,78 @@ function HostedBlogSection({
   baseUrl,
   publicKey,
   customDomain,
+  blogBaseUrl,
 }: {
   baseUrl: string;
   publicKey: string;
   customDomain: string | null;
+  blogBaseUrl: string | null;
 }) {
   const ssrBase = `${baseUrl}/sites/${publicKey}/blog`;
   const host = baseUrl.replace(/^https?:\/\//, "");
-  const proxySnippet = `{
+  const vercelSnippet = `{
   "rewrites": [
     { "source": "/blog", "destination": "${ssrBase}" },
     { "source": "/blog/:path*", "destination": "${ssrBase}/:path*" }
   ]
 }`;
+  const nginxSnippet = `location /blog/ {
+  proxy_pass ${ssrBase}/;
+  proxy_set_header Host ${host};
+}`;
+  const canonicalExample = blogBaseUrl
+    ? `${blogBaseUrl.replace(/\/+$/, "")}/your-post-slug`
+    : "https://yourdomain.com/blog/your-post-slug";
 
   return (
     <section className="card card-pad">
       <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Publish as real pages (SEO)</h2>
+        <h2 className="font-semibold">Real pages on your own domain (SEO)</h2>
         <span className="badge badge-green">Server-rendered</span>
       </div>
       <p className="mt-1 text-sm text-zinc-500">
-        Unlike the embed (which paints content in the browser), these are fully
-        server-rendered pages — each post gets its own real URL and HTML, so Google
-        indexes them properly. Great for ranking on your own domain.
+        Each post becomes a real, server-rendered page served <strong>from your own
+        domain</strong> at <code>/blog/…</code> — full HTML, its own URL, and a
+        self-referencing canonical. No redirect, no subdomain, no cross-domain
+        canonical. Exactly what Google needs to rank it on your site.
       </p>
 
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-[var(--border)] p-4">
+          <p className="text-sm font-medium">1 · Set your Public blog URL</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            In settings below, set <strong>Public blog URL</strong> to{" "}
+            <code>https://yourdomain.com/blog</code>. That becomes the canonical:
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-200">
+            <code>{`<link rel="canonical"\n  href="${canonicalExample}">`}</code>
+          </pre>
+        </div>
+        <div className="rounded-xl border border-[var(--border)] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">2 · Point /blog at us (rewrite)</p>
+            <CopyButton text={vercelSnippet} label="Copy" className="btn btn-ghost btn-sm" />
+          </div>
+          <p className="mt-1 text-sm text-zinc-500">
+            Add a reverse-proxy rewrite on your host so <code>/blog/*</code> serves
+            these pages (Vercel <code>vercel.json</code> shown; Netlify/Cloudflare/nginx
+            work too):
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
+            <code>{vercelSnippet}</code>
+          </pre>
+        </div>
+      </div>
+
+      <details className="mt-3 text-sm text-zinc-600">
+        <summary className="cursor-pointer select-none font-medium">nginx / Apache proxy</summary>
+        <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
+          <code>{nginxSnippet}</code>
+        </pre>
+      </details>
+
       <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
-        <p className="text-sm font-medium">Live now (hosted for you)</p>
+        <p className="text-sm font-medium">Preview the server-rendered pages</p>
         <a
           href={`/sites/${publicKey}/blog`}
           target="_blank"
@@ -266,44 +322,16 @@ function HostedBlogSection({
         >
           {ssrBase} ↗
         </a>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {/* Option A — subdomain */}
-        <div className="rounded-xl border border-[var(--border)] p-4">
-          <p className="text-sm font-semibold">Option A — Subdomain (easiest)</p>
-          <p className="mt-1 text-sm text-zinc-500">
-            Add this DNS record at your registrar, then set the{" "}
-            <strong>Blog domain</strong> below in settings:
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
-            <code>{`Type   Name   Value\nCNAME  blog   ${host}`}</code>
-          </pre>
-          <p className="mt-2 text-xs text-zinc-500">
-            Result: <code>blog.yourdomain.com</code> shows your blog as real pages.
-            {customDomain ? (
-              <>
-                {" "}
-                Connected: <code className="text-zinc-700">{customDomain}</code>
-              </>
-            ) : null}
-          </p>
-        </div>
-
-        {/* Option B — /blog on their site */}
-        <div className="rounded-xl border border-[var(--border)] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Option B — /blog on your site</p>
-            <CopyButton text={proxySnippet} label="Copy" className="btn btn-ghost btn-sm" />
-          </div>
-          <p className="mt-1 text-sm text-zinc-500">
-            Keep <code>yourdomain.com/blog</code>. Add a rewrite on your host (Vercel
-            <code>vercel.json</code>, Netlify, Cloudflare, or nginx):
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
-            <code>{proxySnippet}</code>
-          </pre>
-        </div>
+        <p className="mt-2 text-xs text-zinc-500">
+          Alternative: a dedicated subdomain — add a CNAME{" "}
+          <code>blog → {host}</code> and set “Blog subdomain” in settings
+          {customDomain ? (
+            <>
+              {" "}(connected: <code className="text-zinc-700">{customDomain}</code>)
+            </>
+          ) : null}
+          .
+        </p>
       </div>
     </section>
   );

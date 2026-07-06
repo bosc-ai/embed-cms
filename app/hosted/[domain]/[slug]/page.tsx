@@ -1,8 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSiteByDomain, getPublishedPost, listRelated } from "@/lib/blog";
+import { getSiteByDomain, getPublishedPost, listRelated, blogUrls } from "@/lib/blog";
 import { BlogArticle } from "@/components/HostedBlog";
 import { originFromHeaders } from "@/lib/reqUrl";
+
+function hostedUrls(blogBaseUrl: string | null, origin: string) {
+  if (blogBaseUrl) return blogUrls({ blogBaseUrl, fallbackOrigin: origin });
+  return {
+    basePath: "",
+    indexUrl: origin,
+    canonicalFor: (slug: string) => `${origin}/${slug}`,
+  };
+}
 
 export const revalidate = 60;
 
@@ -18,7 +27,7 @@ export async function generateMetadata({
   if (!post) return { title: "Not found" };
 
   const origin = await originFromHeaders();
-  const canonical = `${origin}/${slug}`;
+  const canonical = hostedUrls(site.blogBaseUrl, origin).canonicalFor(slug);
   const title = post.metaTitle || post.title;
   const description = post.metaDescription || post.excerpt || undefined;
 
@@ -56,14 +65,15 @@ export default async function HostedBlogPost({
   if (!post) notFound();
   const related = await listRelated(site.id, slug);
   const origin = await originFromHeaders();
+  const urls = hostedUrls(site.blogBaseUrl, origin);
 
   return (
     <BlogArticle
       site={site}
       post={post}
       related={related}
-      basePath=""
-      canonicalUrl={`${origin}/${slug}`}
+      basePath={urls.basePath}
+      canonicalUrl={urls.canonicalFor(slug)}
     />
   );
 }
