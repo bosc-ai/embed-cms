@@ -37,7 +37,7 @@ async function run() {
   check("post has author", first.author === "Demo User", `author=${first.author}`);
   check("post has readingTime", typeof first.readingTime === "number" && first.readingTime >= 1);
   check("post has tags array", Array.isArray(first.tags));
-  check("site theme color present", list.site.themeColor === "#4f46e5");
+  check("site theme color present", list.site.themeColor === "#22a45d");
 
   // 3. Filters
   console.log("\nFilters & search");
