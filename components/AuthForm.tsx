@@ -49,11 +49,15 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           )}
 
           <button type="submit" disabled={pending} className="btn btn-primary w-full">
-            {pending
-              ? "Please wait…"
-              : mode === "signup"
-              ? "Create account"
-              : "Log in"}
+            {pending ? (
+              <>
+                <span className="spinner" /> Please wait…
+              </>
+            ) : mode === "signup" ? (
+              "Create account"
+            ) : (
+              "Log in"
+            )}
           </button>
         </form>
       </div>

@@ -54,6 +54,7 @@ export default function PostEditor({
   const [publishDate, setPublishDate] = useState(toLocalInput(post?.publishedAt ?? null));
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [dragOver, setDragOver] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -116,10 +117,7 @@ export default function PostEditor({
     if (!res.ok) throw new Error(data.error || "Upload failed");
     return data.url as string;
   }
-  async function onContentImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  async function uploadAndInsert(file: File) {
     setUploadError("");
     setUploading(true);
     try {
@@ -129,6 +127,34 @@ export default function PostEditor({
       setUploadError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+    }
+  }
+  async function onContentImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) await uploadAndInsert(file);
+  }
+  // Drag-and-drop / paste an image straight into the editor.
+  function onEditorDrop(e: React.DragEvent<HTMLTextAreaElement>) {
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      e.preventDefault();
+      setDragOver(false);
+      void uploadAndInsert(file);
+    }
+  }
+  function onEditorPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith("image/")) {
+        const file = items[i].getAsFile();
+        if (file) {
+          e.preventDefault();
+          void uploadAndInsert(file);
+          return;
+        }
+      }
     }
   }
   async function onCoverImage(e: React.ChangeEvent<HTMLInputElement>) {
@@ -258,9 +284,16 @@ export default function PostEditor({
             <button
               type="button"
               onClick={() => coverInputRef.current?.click()}
-              className="shrink-0 rounded-lg border border-[var(--border)] bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              disabled={uploading}
+              className="shrink-0 rounded-lg border border-[var(--border)] bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
             >
-              Upload
+              {uploading ? (
+                <>
+                  <span className="spinner" /> Uploading…
+                </>
+              ) : (
+                "Upload"
+              )}
             </button>
             <input
               ref={coverInputRef}
@@ -328,16 +361,44 @@ export default function PostEditor({
                 onChange={onContentImage}
               />
             </div>
-            <textarea
-              ref={textareaRef}
-              name="content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={"# Heading\n\nWrite your post in **Markdown**…"}
-              className="h-[26rem] w-full resize-y rounded-b-lg border border-[var(--border)] bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100"
-            />
+            <div className="relative">
+              <textarea
+                ref={textareaRef}
+                name="content"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                onPaste={onEditorPaste}
+                onDrop={onEditorDrop}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                placeholder={
+                  "# Heading\n\nWrite in **Markdown** — or drag & drop / paste an image right here."
+                }
+                className={`h-[26rem] w-full resize-y rounded-b-lg border bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100 ${
+                  dragOver ? "border-brand ring-2 ring-indigo-100" : "border-[var(--border)]"
+                }`}
+              />
+              {(uploading || dragOver) && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-b-lg bg-white/70 backdrop-blur-[1px]">
+                  <span className="flex items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white">
+                    {uploading ? (
+                      <>
+                        <span className="spinner" /> Uploading image…
+                      </>
+                    ) : (
+                      "Drop image to upload"
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
             {uploadError && (
-              <p className="mt-1 text-sm text-red-600">{uploadError}</p>
+              <p className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                {uploadError}
+              </p>
             )}
           </div>
           <div>
@@ -345,7 +406,21 @@ export default function PostEditor({
             <div className="h-[29.5rem] overflow-y-auto rounded-lg border border-[var(--border)] bg-white p-5">
               {cover && (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={cover} alt="" className="mb-4 w-full rounded-lg object-cover" />
+                <img
+                  src={cover}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                    setUploadError(
+                      "Cover image couldn't be loaded — check the URL or re-upload."
+                    );
+                  }}
+                  onLoad={(e) => {
+                    e.currentTarget.style.display = "";
+                  }}
+                  className="mb-4 w-full rounded-lg object-cover"
+                />
               )}
               {title && <h1 className="mb-3 text-2xl font-bold">{title}</h1>}
               <div className="prose-body" dangerouslySetInnerHTML={{ __html: previewHtml }} />
@@ -412,7 +487,13 @@ export default function PostEditor({
             disabled={pending}
             className="btn btn-secondary"
           >
-            {pending ? "Saving…" : "Save"}
+            {pending ? (
+              <>
+                <span className="spinner" /> Saving…
+              </>
+            ) : (
+              "Save"
+            )}
           </button>
 
           {isPublished ? (
@@ -423,7 +504,13 @@ export default function PostEditor({
               disabled={pending}
               className="btn border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
             >
-              Unpublish
+              {pending ? (
+                <>
+                  <span className="spinner" /> Working…
+                </>
+              ) : (
+                "Unpublish"
+              )}
             </button>
           ) : (
             <button
@@ -433,9 +520,18 @@ export default function PostEditor({
               disabled={pending}
               className="btn btn-primary"
             >
-              {publishDate && new Date(publishDate).getTime() > Date.now()
-                ? "Schedule"
-                : "Publish"}
+              {pending ? (
+                <>
+                  <span className="spinner" />{" "}
+                  {publishDate && new Date(publishDate).getTime() > Date.now()
+                    ? "Scheduling…"
+                    : "Publishing…"}
+                </>
+              ) : publishDate && new Date(publishDate).getTime() > Date.now() ? (
+                "Schedule"
+              ) : (
+                "Publish"
+              )}
             </button>
           )}
         </div>

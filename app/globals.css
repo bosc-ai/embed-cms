@@ -177,6 +177,55 @@ body {
     background: #f4f4f5;
     color: #18181b;
   }
+
+  /* Spinner — inline button/feedback loader */
+  .spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ecms-spin 0.6s linear infinite;
+    vertical-align: -0.15em;
+  }
+
+  /* Skeleton shimmer — route loading placeholders */
+  .skel {
+    background: linear-gradient(90deg, #ececef 25%, #f6f6f7 50%, #ececef 75%);
+    background-size: 200% 100%;
+    animation: ecms-shimmer 1.3s infinite;
+    border-radius: 0.5rem;
+  }
+}
+
+@keyframes ecms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ecms-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Tiny fade-in for content arriving after a skeleton */
+@keyframes ecms-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-in {
+  animation: ecms-fade-in 0.25s ease-out;
 }
 
 /* Rendered post preview / article body styling */

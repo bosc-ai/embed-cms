@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { updateSiteAction, deleteSiteAction } from "@/lib/actions";
 import EmbedSnippet from "@/components/EmbedSnippet";
 import ConfirmButton from "@/components/ConfirmButton";
+import SubmitButton from "@/components/SubmitButton";
 
 async function getBaseUrl() {
   const h = await headers();
@@ -174,7 +175,7 @@ export default async function SitePage({
             />
           </label>
           <div className="flex items-end">
-            <button className="btn btn-primary">Save settings</button>
+            <SubmitButton pendingText="Saving…">Save settings</SubmitButton>
           </div>
         </form>
 

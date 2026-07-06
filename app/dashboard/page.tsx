@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createSiteAction } from "@/lib/actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -35,7 +36,7 @@ export default async function DashboardPage() {
           </span>
           <input name="domain" placeholder="www.acme.com" className="input" />
         </label>
-        <button className="btn btn-primary">Create site</button>
+        <SubmitButton pendingText="Creating…">Create site</SubmitButton>
       </form>
 
       {/* Sites grid */}
