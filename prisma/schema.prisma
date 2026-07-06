@@ -25,12 +25,13 @@ model User {
 
 model Site {
   id         String   @id @default(cuid())
-  name        String
-  domain      String? // e.g. customer's www.example.com (used for RSS/sitemap URLs)
-  contentPath String   @default("/") // path on the customer site where the embed lives
-  publicKey   String   @unique // pub_xxxxx — used by the embed script
-  themeColor  String   @default("#4f46e5")
-  createdAt   DateTime @default(now())
+  name         String
+  domain       String? // e.g. customer's www.example.com (used for RSS/sitemap URLs)
+  contentPath  String   @default("/") // path on the customer site where the embed lives
+  publicKey    String   @unique // pub_xxxxx — used by the embed script
+  customDomain String?  @unique // e.g. blog.customer.com — serves real SSR blog pages
+  themeColor   String   @default("#4f46e5")
+  createdAt    DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

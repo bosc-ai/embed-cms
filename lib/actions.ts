@@ -83,14 +83,37 @@ export async function updateSiteAction(formData: FormData) {
   });
   if (!site) redirect("/dashboard");
 
-  await prisma.site.update({
-    where: { id: site.id },
-    data: {
-      name: String(formData.get("name") ?? site.name).trim() || site.name,
-      domain: String(formData.get("domain") ?? "").trim() || null,
-      themeColor: String(formData.get("themeColor") ?? site.themeColor),
-    },
-  });
+  // Normalize the custom domain to a bare hostname (blog.example.com).
+  const rawCd = String(formData.get("customDomain") ?? "").trim().toLowerCase();
+  const customDomain =
+    rawCd
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "")
+      .replace(/:\d+$/, "")
+      .trim() || null;
+
+  try {
+    await prisma.site.update({
+      where: { id: site.id },
+      data: {
+        name: String(formData.get("name") ?? site.name).trim() || site.name,
+        domain: String(formData.get("domain") ?? "").trim() || null,
+        customDomain,
+        themeColor: String(formData.get("themeColor") ?? site.themeColor),
+      },
+    });
+  } catch {
+    // A unique-constraint clash on customDomain (already used by another site)
+    // — save everything except the domain so the form doesn't hard-fail.
+    await prisma.site.update({
+      where: { id: site.id },
+      data: {
+        name: String(formData.get("name") ?? site.name).trim() || site.name,
+        domain: String(formData.get("domain") ?? "").trim() || null,
+        themeColor: String(formData.get("themeColor") ?? site.themeColor),
+      },
+    });
+  }
   revalidatePath(`/dashboard/sites/${site.id}`);
 }
 

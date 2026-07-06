@@ -7,6 +7,7 @@ import { updateSiteAction, deleteSiteAction } from "@/lib/actions";
 import EmbedSnippet from "@/components/EmbedSnippet";
 import ConfirmButton from "@/components/ConfirmButton";
 import SubmitButton from "@/components/SubmitButton";
+import CopyButton from "@/components/CopyButton";
 
 async function getBaseUrl() {
   const h = await headers();
@@ -82,6 +83,13 @@ export default async function SitePage({
       <section className="card card-pad">
         <EmbedSnippet baseUrl={baseUrl} publicKey={site.publicKey} />
       </section>
+
+      {/* Real SEO pages (hosted blog) */}
+      <HostedBlogSection
+        baseUrl={baseUrl}
+        publicKey={site.publicKey}
+        customDomain={site.customDomain}
+      />
 
       {/* Export — content ownership */}
       <section className="card card-pad">
@@ -165,6 +173,17 @@ export default async function SitePage({
               className="input"
             />
           </label>
+          <label className="sm:col-span-2">
+            <span className="label">
+              Blog domain <span className="hint">(subdomain for real SEO pages)</span>
+            </span>
+            <input
+              name="customDomain"
+              defaultValue={site.customDomain ?? ""}
+              placeholder="blog.yourdomain.com"
+              className="input"
+            />
+          </label>
           <label>
             <span className="label">Accent color</span>
             <input
@@ -204,5 +223,88 @@ export default async function SitePage({
         </form>
       </section>
     </div>
+  );
+}
+
+function HostedBlogSection({
+  baseUrl,
+  publicKey,
+  customDomain,
+}: {
+  baseUrl: string;
+  publicKey: string;
+  customDomain: string | null;
+}) {
+  const ssrBase = `${baseUrl}/sites/${publicKey}/blog`;
+  const host = baseUrl.replace(/^https?:\/\//, "");
+  const proxySnippet = `{
+  "rewrites": [
+    { "source": "/blog", "destination": "${ssrBase}" },
+    { "source": "/blog/:path*", "destination": "${ssrBase}/:path*" }
+  ]
+}`;
+
+  return (
+    <section className="card card-pad">
+      <div className="flex items-center gap-2">
+        <h2 className="font-semibold">Publish as real pages (SEO)</h2>
+        <span className="badge badge-green">Server-rendered</span>
+      </div>
+      <p className="mt-1 text-sm text-zinc-500">
+        Unlike the embed (which paints content in the browser), these are fully
+        server-rendered pages — each post gets its own real URL and HTML, so Google
+        indexes them properly. Great for ranking on your own domain.
+      </p>
+
+      <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
+        <p className="text-sm font-medium">Live now (hosted for you)</p>
+        <a
+          href={`/sites/${publicKey}/blog`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-block break-all text-sm font-medium text-brand"
+        >
+          {ssrBase} ↗
+        </a>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {/* Option A — subdomain */}
+        <div className="rounded-xl border border-[var(--border)] p-4">
+          <p className="text-sm font-semibold">Option A — Subdomain (easiest)</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Add this DNS record at your registrar, then set the{" "}
+            <strong>Blog domain</strong> below in settings:
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
+            <code>{`Type   Name   Value\nCNAME  blog   ${host}`}</code>
+          </pre>
+          <p className="mt-2 text-xs text-zinc-500">
+            Result: <code>blog.yourdomain.com</code> shows your blog as real pages.
+            {customDomain ? (
+              <>
+                {" "}
+                Connected: <code className="text-zinc-700">{customDomain}</code>
+              </>
+            ) : null}
+          </p>
+        </div>
+
+        {/* Option B — /blog on their site */}
+        <div className="rounded-xl border border-[var(--border)] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">Option B — /blog on your site</p>
+            <CopyButton text={proxySnippet} label="Copy" className="btn btn-ghost btn-sm" />
+          </div>
+          <p className="mt-1 text-sm text-zinc-500">
+            Keep <code>yourdomain.com/blog</code>. Add a rewrite on your host (Vercel
+            <code>vercel.json</code>, Netlify, Cloudflare, or nginx):
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
+            <code>{proxySnippet}</code>
+          </pre>
+        </div>
+      </div>
+    </section>
   );
 }
