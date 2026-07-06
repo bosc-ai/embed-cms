@@ -20,7 +20,7 @@
  *   data-filters   true      show type/tag filter chips
  *   data-limit     9         posts per page
  *   data-param     post      URL query param used for single-post deep links
- *   data-accent    #4f46e5   override the site's accent color
+ *   data-accent    #22a45d   override the site's accent color
  *   data-heading   ""        optional heading shown above the list
  *   data-theme     auto      auto | light | dark
  */
@@ -62,7 +62,7 @@
     page: 1,
     total: 0,
     hasMore: false,
-    accent: cfg.accent || "#4f46e5",
+    accent: cfg.accent || "#22a45d",
     activeType: "",
     activeTag: "",
     query: "",
@@ -602,7 +602,7 @@
   function injectStyles() {
     if (document.getElementById("ecms-styles")) return;
     var css = [
-      ".ecms-root{--ecms-accent:#4f46e5;--ecms-bg:transparent;--ecms-fg:#0f172a;--ecms-muted:#64748b;--ecms-faint:#94a3b8;--ecms-card:#fff;--ecms-border:#e2e8f0;--ecms-chip:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ecms-fg);line-height:1.6;max-width:1040px;margin:0 auto}",
+      ".ecms-root{--ecms-accent:#22a45d;--ecms-bg:transparent;--ecms-fg:#0f172a;--ecms-muted:#64748b;--ecms-faint:#94a3b8;--ecms-card:#fff;--ecms-border:#e2e8f0;--ecms-chip:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ecms-fg);line-height:1.6;max-width:1040px;margin:0 auto}",
       '.ecms-root[data-ecms-theme="dark"]{--ecms-fg:#e5e7eb;--ecms-muted:#9ca3af;--ecms-faint:#6b7280;--ecms-card:#0b1220;--ecms-border:#1f2937;--ecms-chip:#111827}',
       '@media (prefers-color-scheme: dark){.ecms-root[data-ecms-theme="auto"]{--ecms-fg:#e5e7eb;--ecms-muted:#9ca3af;--ecms-faint:#6b7280;--ecms-card:#0b1220;--ecms-border:#1f2937;--ecms-chip:#111827}}',
       ".ecms-shell{padding:4px 0}",

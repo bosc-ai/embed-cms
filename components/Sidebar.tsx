@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions";
+import Logo from "@/components/Logo";
 
 type SiteNav = { id: string; name: string; themeColor: string };
 
@@ -21,8 +22,14 @@ export default function Sidebar({
   return (
     <aside className="flex flex-col border-b border-[var(--border)] bg-white md:sticky md:top-0 md:h-screen md:w-64 md:flex-shrink-0 md:border-b-0 md:border-r">
       <div className="flex items-center gap-2 px-5 py-4">
-        <Link href="/dashboard" className="text-lg font-bold tracking-tight">
-          Embed<span className="text-brand">CMS</span>
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 text-lg font-bold tracking-tight"
+        >
+          <Logo size={26} />
+          <span>
+            Embed<span className="text-brand">CMS</span>
+          </span>
         </Link>
       </div>
 

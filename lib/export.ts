@@ -53,7 +53,7 @@ export async function buildSiteExport(
   if (!site) return null;
 
   const author = site.user?.name || "Team";
-  const accent = site.themeColor || "#4f46e5";
+  const accent = site.themeColor || "#22a45d";
   const published = site.posts.filter(
     (p) =>
       p.status === "published" &&

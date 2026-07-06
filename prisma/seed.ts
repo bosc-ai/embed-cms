@@ -28,13 +28,18 @@ async function main() {
 
   const site = await prisma.site.upsert({
     where: { publicKey: "pub_demo" },
-    update: { userId: user.id, domain: "www.acme.com", contentPath: "/resources" },
+    update: {
+      userId: user.id,
+      domain: "www.acme.com",
+      contentPath: "/resources",
+      themeColor: "#22a45d",
+    },
     create: {
       name: "Acme Blog",
       domain: "www.acme.com",
       contentPath: "/resources",
       publicKey: "pub_demo",
-      themeColor: "#4f46e5",
+      themeColor: "#22a45d",
       userId: user.id,
     },
   });

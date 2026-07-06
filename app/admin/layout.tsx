@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
+import Logo from "@/components/Logo";
 
 export default async function AdminLayout({
   children,
@@ -14,8 +15,11 @@ export default async function AdminLayout({
       <header className="border-b border-[var(--border)] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-3">
-            <span className="text-lg font-bold tracking-tight">
-              Embed<span className="text-brand">CMS</span>
+            <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+              <Logo size={26} />
+              <span>
+                Embed<span className="text-brand">CMS</span>
+              </span>
             </span>
             <span className="badge badge-zinc">🛡️ Super admin</span>
           </div>

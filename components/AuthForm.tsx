@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { signupAction, loginAction } from "@/lib/actions";
 import type { FormState } from "@/lib/types";
+import Logo from "@/components/Logo";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const action = mode === "signup" ? signupAction : loginAction;
@@ -14,8 +15,14 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="mx-auto mt-20 w-full max-w-sm px-6">
-      <Link href="/" className="block text-center text-lg font-bold tracking-tight">
-        Embed<span className="text-brand">CMS</span>
+      <Link
+        href="/"
+        className="flex items-center justify-center gap-2 text-lg font-bold tracking-tight"
+      >
+        <Logo size={30} />
+        <span>
+          Embed<span className="text-brand">CMS</span>
+        </span>
       </Link>
 
       <div className="card mt-6 p-7">

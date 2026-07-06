@@ -3,8 +3,9 @@
 :root {
   --background: #fafafa;
   --foreground: #18181b;
-  --brand: #4f46e5;
+  --brand: #22a45d;
   --brand-fg: #ffffff;
+  --brand-tint: #dcfce7;
   --border: #e4e4e7;
   --muted: #71717a;
   --card: #ffffff;
@@ -117,7 +118,7 @@ body {
   .select:focus,
   .textarea:focus {
     border-color: var(--brand);
-    box-shadow: 0 0 0 2px #e0e7ff;
+    box-shadow: 0 0 0 2px var(--brand-tint);
   }
 
   /* Surfaces */

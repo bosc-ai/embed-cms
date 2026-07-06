@@ -377,8 +377,8 @@ export default function PostEditor({
                 placeholder={
                   "# Heading\n\nWrite in **Markdown** — or drag & drop / paste an image right here."
                 }
-                className={`h-[26rem] w-full resize-y rounded-b-lg border bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-indigo-100 ${
-                  dragOver ? "border-brand ring-2 ring-indigo-100" : "border-[var(--border)]"
+                className={`h-[26rem] w-full resize-y rounded-b-lg border bg-white p-4 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-green-100 ${
+                  dragOver ? "border-brand ring-2 ring-green-100" : "border-[var(--border)]"
                 }`}
               />
               {(uploading || dragOver) && (

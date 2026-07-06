@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import Logo from "@/components/Logo";
 
 export default async function Home() {
   const user = await getCurrentUser();
@@ -8,8 +9,11 @@ export default async function Home() {
     <main className="flex-1">
       {/* Nav */}
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <span className="text-lg font-bold tracking-tight">
-          Embed<span className="text-brand">CMS</span>
+        <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+          <Logo size={28} />
+          <span>
+            Embed<span className="text-brand">CMS</span>
+          </span>
         </span>
         <nav className="flex items-center gap-2 text-sm font-medium">
           {user ? (
@@ -31,7 +35,7 @@ export default async function Home() {
 
       {/* Hero */}
       <section className="mx-auto max-w-5xl px-6 pt-16 pb-20 text-center">
-        <p className="mb-4 inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-brand">
+        <p className="mb-4 inline-block rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-brand">
           Headless CMS · works on any website
         </p>
         <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
