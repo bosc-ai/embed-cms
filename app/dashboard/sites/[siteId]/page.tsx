@@ -92,6 +92,9 @@ export default async function SitePage({
         blogBaseUrl={site.blogBaseUrl}
       />
 
+      {/* Webhooks & external deployments */}
+      <WebhookSection webhookUrl={site.webhookUrl} />
+
       {/* Export — content ownership */}
       <section className="card card-pad">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -193,6 +196,17 @@ export default async function SitePage({
               name="blogBaseUrl"
               defaultValue={site.blogBaseUrl ?? ""}
               placeholder="https://yourdomain.com/blog"
+              className="input"
+            />
+          </label>
+          <label>
+            <span className="label">
+              Webhook URL <span className="hint">(triggered on post save/delete)</span>
+            </span>
+            <input
+              name="webhookUrl"
+              defaultValue={site.webhookUrl ?? ""}
+              placeholder="https://api.yourdomain.com/webhooks/embedcms"
               className="input"
             />
           </label>
@@ -333,6 +347,52 @@ function HostedBlogSection({
           .
         </p>
       </div>
+    </section>
+  );
+}
+
+function WebhookSection({ webhookUrl }: { webhookUrl: string | null }) {
+  const payloadExample = `{
+  "event": "post.saved",
+  "timestamp": "2026-07-08T18:00:00.000Z",
+  "post": {
+    "id": "post_id",
+    "title": "My Post",
+    "slug": "my-post",
+    "status": "published",
+    "type": "blog",
+    "tags": "news, product"
+  }
+}`;
+
+  return (
+    <section className="card card-pad">
+      <div className="flex items-center gap-2">
+        <h2 className="font-semibold">Webhooks &amp; Build Triggers</h2>
+        <span className="badge badge-sky">Developer tool</span>
+      </div>
+      <p className="mt-1 text-sm text-zinc-500">
+        Connect external websites (e.g. Next.js, Gatsby, custom servers) by triggering build pipelines or on-demand cache revalidation.
+        Whenever a post is published, saved, or deleted, a POST request is fired to the Webhook URL with the event details.
+      </p>
+
+      {webhookUrl ? (
+        <div className="mt-3 flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg border border-green-200">
+          <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+          <span>Active webhook target: <code>{webhookUrl}</code></span>
+        </div>
+      ) : (
+        <div className="mt-3 text-sm text-zinc-500 bg-zinc-50 px-3 py-2 rounded-lg border border-[var(--border)]">
+          No webhook configured. Add a Webhook URL in Settings below to begin.
+        </div>
+      )}
+
+      <details className="mt-3 text-sm text-zinc-600">
+        <summary className="cursor-pointer select-none font-medium">Show webhook payload format</summary>
+        <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
+          <code>{payloadExample}</code>
+        </pre>
+      </details>
     </section>
   );
 }

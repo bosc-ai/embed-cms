@@ -8,9 +8,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL") // pooled connection (runtime / serverless)
-  directUrl = env("DIRECT_URL") // direct connection (migrations)
+  provider  = "sqlite"
+  url       = env("DATABASE_URL")
 }
 
 model User {
@@ -31,6 +30,7 @@ model Site {
   publicKey    String   @unique // pub_xxxxx — used by the embed script
   customDomain String?  @unique // e.g. blog.customer.com — serves real SSR blog pages
   blogBaseUrl  String? // customer's public blog URL, e.g. https://site.com/blog — drives self-canonical + links
+  webhookUrl   String? // Webhook URL for external deployments/notifications
   themeColor   String   @default("#4f46e5")
   createdAt    DateTime @default(now())
 

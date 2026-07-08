@@ -17,6 +17,41 @@ import type { FormState } from "./types";
 
 const POST_TYPES = ["blog", "article", "case-study", "resource"];
 
+async function triggerWebhook(siteId: string, event: "post.saved" | "post.deleted", post: any) {
+  try {
+    const site = await prisma.site.findUnique({
+      where: { id: siteId },
+      select: { webhookUrl: true },
+    });
+    if (!site?.webhookUrl) return;
+
+    fetch(site.webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event,
+        timestamp: new Date().toISOString(),
+        post: {
+          id: post.id,
+          title: post.title,
+          slug: post.slug,
+          excerpt: post.excerpt,
+          content: post.content,
+          coverImage: post.coverImage,
+          type: post.type,
+          status: post.status,
+          tags: post.tags,
+          publishedAt: post.publishedAt,
+        },
+      }),
+    }).catch((err) => {
+      console.error(`Failed to trigger webhook for site ${siteId}:`, err);
+    });
+  } catch (err) {
+    console.error(`Error in triggerWebhook for site ${siteId}:`, err);
+  }
+}
+
 /* ----------------------------- Authentication ---------------------------- */
 
 export async function signupAction(
@@ -96,6 +131,7 @@ export async function updateSiteAction(formData: FormData) {
 
   const blogBaseUrl =
     String(formData.get("blogBaseUrl") ?? "").trim().replace(/\/+$/, "") || null;
+  const webhookUrl = String(formData.get("webhookUrl") ?? "").trim() || null;
 
   try {
     await prisma.site.update({
@@ -105,6 +141,7 @@ export async function updateSiteAction(formData: FormData) {
         domain: String(formData.get("domain") ?? "").trim() || null,
         customDomain,
         blogBaseUrl,
+        webhookUrl,
         themeColor: String(formData.get("themeColor") ?? site.themeColor),
       },
     });
@@ -117,6 +154,7 @@ export async function updateSiteAction(formData: FormData) {
         name: String(formData.get("name") ?? site.name).trim() || site.name,
         domain: String(formData.get("domain") ?? "").trim() || null,
         blogBaseUrl,
+        webhookUrl,
         themeColor: String(formData.get("themeColor") ?? site.themeColor),
       },
     });
@@ -221,10 +259,11 @@ export async function savePostAction(
       slugify(slugInput) === existing.slug
         ? existing.slug
         : await uniqueSlug(site.id, slugInput, existing.id);
-    await prisma.post.update({
+    const updated = await prisma.post.update({
       where: { id: existing.id },
       data: { ...data, slug, status, publishedAt },
     });
+    triggerWebhook(site.id, "post.saved", updated);
     revalidatePath(`/dashboard/sites/${site.id}`);
     const scheduled =
       status === "published" && !!publishedAt && publishedAt.getTime() > Date.now();
@@ -245,6 +284,7 @@ export async function savePostAction(
   const created = await prisma.post.create({
     data: { ...data, slug, status, publishedAt, siteId: site.id },
   });
+  triggerWebhook(site.id, "post.saved", created);
   revalidatePath(`/dashboard/sites/${site.id}`);
   redirect(`/dashboard/sites/${site.id}/posts/${created.id}`);
 }
@@ -259,6 +299,7 @@ export async function deletePostAction(formData: FormData) {
   if (!post || post.site.userId !== user.id) redirect("/dashboard");
 
   await prisma.post.delete({ where: { id: post.id } });
+  triggerWebhook(post.site.id, "post.deleted", post);
   revalidatePath(`/dashboard/sites/${post.site.id}`);
   redirect(`/dashboard/sites/${post.site.id}`);
 }
