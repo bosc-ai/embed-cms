@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Case Studies — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>Case Studies — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
   </head>
   <body>
     <header id="sp-header"></header>
@@ -13,9 +13,9 @@
       <section class="hero">
         <div class="wrap">
           <span class="hero-tag">CASE STUDIES</span>
-          <h1>Bangalore success stories.</h1>
+          <h1>Empowering websites worldwide.</h1>
           <p>
-            Read how local SMEs saved hundreds of manual copying hours by automating their sheets with SheetPilot scripts.
+            Read how businesses and developers integrated EmbedCMS to publish articles seamlessly to their target layouts.
           </p>
         </div>
       </section>
@@ -24,21 +24,21 @@
         <div class="wrap">
           <div class="grid-2">
             <div class="card">
-              <span class="badge badge-green" style="margin-bottom: 1rem;">LOGISTICS AUTOMATION</span>
-              <h3 class="card-title">How Varma Logistics automated daily courier manifests</h3>
+              <span class="badge badge-green" style="margin-bottom: 1rem;">NEXT.JS HEADLESS</span>
+              <h3 class="card-title">How SheetPilot built their Headless API blog in 4 hours</h3>
               <p class="card-desc" style="margin-bottom: 1.5rem;">
-                Varma Logistics was manually copying courier manifests and shipping labels across 5 tabs. We built an Apps Script trigger that parses their warehouse SQL tables and updates the manifest in Google Sheets automatically every 30 minutes, converting manifests to PDFs and emailing them to logistics agents.
+                SheetPilot, a Google Sheets automation platform, wanted a blog that looked native inside their dark-mode Next.js website. Rather than spinning up a heavy WordPress server, they integrated EmbedCMS's Headless JSON REST API. Their frontend fetches posts dynamically on-demand and renders them with styled Tailwind elements.
               </p>
-              <div style="font-size: 0.875rem; font-weight: 700; color: var(--primary);">Result: Saved 4.5 hours daily · 0 copy errors</div>
+              <div style="font-size: 0.875rem; font-weight: 700; color: var(--primary);">Result: 100% design alignment · 0 server overhead</div>
             </div>
 
             <div class="card">
-              <span class="badge badge-green" style="margin-bottom: 1rem;">RETAIL ANALYTICS</span>
-              <h3 class="card-title">How Bengaluru Spices synced 15 store inventories</h3>
+              <span class="badge badge-green" style="margin-bottom: 1rem;">STATIC SITE REBUILDS</span>
+              <h3 class="card-title">How Acme Spices automated static Vercel redeploys</h3>
               <p class="card-desc" style="margin-bottom: 1.5rem;">
-                Bengaluru Spices had store managers manually fill in inventory sheets, creating huge reporting delays. We integrated a webhook that receives inventory updates from store terminals and updates the master Google Sheet in real-time, triggering a low-stock alert via WhatsApp to the purchasing department.
+                Acme Spices hosts a fast, static landing page on Vercel. They needed non-technical writers to publish spice guides without touching code. We integrated EmbedCMS's Vercel Webhook Deploy Trigger. Now, whenever writers save a post in the EmbedCMS dashboard, a Vercel build is automatically triggered, updating the live site instantly.
               </p>
-              <div style="font-size: 0.875rem; font-weight: 700; color: var(--primary);">Result: Real-time inventory sync · 32% lower stockout delays</div>
+              <div style="font-size: 0.875rem; font-weight: 700; color: var(--primary);">Result: Auto-rebuilding static pages · 1.2s page loads</div>
             </div>
           </div>
         </div>
@@ -47,6 +47,6 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
   </body>
 </html>

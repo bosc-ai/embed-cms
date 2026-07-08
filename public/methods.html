@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Integration Methods — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>Integration Methods — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
   </head>
   <body>
     <header id="sp-header"></header>
@@ -15,7 +15,7 @@
           <span class="hero-tag">INTEGRATION METHODS</span>
           <h1>Four ways to connect your CMS blog.</h1>
           <p>
-            Choose the method that fits your tech stack, from a simple 2-minute script copy-paste to custom API configurations.
+            Choose the method that fits your tech stack, from a simple 2-minute script copy-paste to custom headless API configurations.
           </p>
         </div>
       </section>
@@ -24,7 +24,7 @@
         <div class="wrap">
           <div class="grid-2">
             <!-- Method 1 -->
-            <div class="card flex flex-col justify-between">
+            <div class="card flex flex-col justify-between" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <span class="badge badge-green" style="margin-bottom: 1rem;">METHOD 1</span>
                 <h3 class="card-title">JavaScript Snippet Widget</h3>
@@ -33,12 +33,12 @@
                 </p>
               </div>
               <a href="/method-widget.html" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.875rem;">
-                View Widget Live Demo &rarr;
+                View Widget Docs &amp; Demo &rarr;
               </a>
             </div>
 
             <!-- Method 2 -->
-            <div class="card flex flex-col justify-between">
+            <div class="card flex flex-col justify-between" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <span class="badge badge-sky" style="margin-bottom: 1rem;">METHOD 2</span>
                 <h3 class="card-title">Headless JSON REST API</h3>
@@ -47,26 +47,26 @@
                 </p>
               </div>
               <a href="/method-api.html" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.875rem;">
-                View Headless API Live Demo &rarr;
+                View API Docs &amp; Demo &rarr;
               </a>
             </div>
 
             <!-- Method 3 -->
-            <div class="card flex flex-col justify-between">
+            <div class="card flex flex-col justify-between" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <span class="badge badge-green" style="margin-bottom: 1rem;">METHOD 3</span>
                 <h3 class="card-title">Reverse Proxy Rewrites</h3>
                 <p class="card-desc" style="margin-bottom: 1.5rem;">
-                  Map `sheetpilot.in/blog` directly to EmbedCMS's server-rendered pages using Vercel `vercel.json` rewrites or Nginx redirects. Best for search engine crawlability.
+                  Map `/blog` directly to EmbedCMS's server-rendered pages using Vercel `vercel.json` rewrites or Nginx redirects. Best for search engine crawlability.
                 </p>
               </div>
               <a href="/method-proxy.html" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.875rem;">
-                View Proxy Live Demo &rarr;
+                View Proxy Docs &amp; Demo &rarr;
               </a>
             </div>
 
             <!-- Method 4 -->
-            <div class="card flex flex-col justify-between">
+            <div class="card flex flex-col justify-between" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <span class="badge badge-amber" style="margin-bottom: 1rem;">METHOD 4</span>
                 <h3 class="card-title">Webhooks &amp; Build Triggers</h3>
@@ -75,7 +75,7 @@
                 </p>
               </div>
               <a href="/method-webhook.html" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.875rem;">
-                View Webhook Live Simulator &rarr;
+                View Webhook Docs &amp; Simulator &rarr;
               </a>
             </div>
           </div>
@@ -85,6 +85,6 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
   </body>
 </html>

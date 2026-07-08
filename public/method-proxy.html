@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Reverse Proxy Integration — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>Reverse Proxy &amp; CNAME Custom Domains — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
   </head>
   <body>
     <header id="sp-header"></header>
@@ -12,22 +12,63 @@
     <main>
       <section class="hero">
         <div class="wrap">
-          <span class="hero-tag">METHOD 3: REVERSE PROXY REWRITES</span>
-          <h1>Server-rendered SEO blog pages.</h1>
+          <span class="hero-tag">METHOD 3: REVERSE PROXY &amp; CNAME</span>
+          <h1>Reverse Proxy &amp; Custom Domain Rewrites</h1>
           <p>
-            This demo shows how pages served from `sheetpilot.in/blog` proxy the server-rendered EmbedCMS layout (complete with structured JSON-LD and clean metadata tags).
+            Serve fully server-rendered (SSR), SEO-optimised blog pages directly from your primary domain at `/blog` or a custom subdomain like `blog.yourdomain.com`.
           </p>
         </div>
       </section>
 
-      <section class="section" style="border-top: 1px solid var(--border); padding: 0;">
-        <div class="wrap" style="max-width: 1200px; padding: 0;">
-          <div style="background: var(--card); border: 1px solid var(--border); border-bottom: none; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 0.75rem 1rem; display: flex; align-items: center; gap: 0.5rem; font-family: monospace; font-size: 0.8125rem;">
-            <span style="height: 0.625rem; w-2.5: 0.625rem; width: 0.625rem; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
-            <span style="height: 0.625rem; w-2.5: 0.625rem; width: 0.625rem; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
-            <span style="height: 0.625rem; w-2.5: 0.625rem; width: 0.625rem; border-radius: 50%; background: #10b981; display: inline-block;"></span>
-            <span style="background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 1rem; color: var(--text-muted); flex: 1; text-align: center;">
-              https://sheetpilot.in/blog
+      <!-- Docs Section -->
+      <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap" style="max-width: 800px; color: var(--text-muted); line-height: 1.8;">
+          <h2 style="color: var(--text); margin-bottom: 1rem;">Why use a Reverse Proxy?</h2>
+          <p style="margin-bottom: 1.5rem;">
+            When using the JavaScript widget, search engines see an empty mount point container until JavaScript executes. By configuring a **Reverse Proxy**, your web server fetches pre-rendered HTML from EmbedCMS on the server side. Google crawls the page instantly, ranking it under your own domain.
+          </p>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">Vercel Rewrites Setup (`vercel.json`)</h2>
+          <p style="margin-bottom: 1rem;">
+            If your site is hosted on Vercel, add a `vercel.json` file in the root of your project:
+          </p>
+          <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.8125rem; color: var(--text-muted); overflow-x: auto; margin-bottom: 1.5rem;"><code>{
+  "rewrites": [
+    { "source": "/blog", "destination": "https://embedcms.com/sites/YOUR_PUBLIC_KEY/blog" },
+    { "source": "/blog/:path*", "destination": "https://embedcms.com/sites/YOUR_PUBLIC_KEY/blog/:path*" }
+  ]
+}</code></pre>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">Nginx Proxy Configuration</h2>
+          <p style="margin-bottom: 1rem;">
+            For Nginx servers, add the following location block inside your server configuration:
+          </p>
+          <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.8125rem; color: var(--text-muted); overflow-x: auto; margin-bottom: 1.5rem;"><code>location /blog/ {
+  proxy_pass https://embedcms.com/sites/YOUR_PUBLIC_KEY/blog/;
+  proxy_set_header Host embedcms.com;
+}</code></pre>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">Canonical URL Setting</h2>
+          <p style="margin-bottom: 1.5rem;">
+            To ensure search engines attribute SEO value to your domain (and not our proxy server), input your **Public Blog URL** (e.g. `https://yourdomain.com/blog`) in the Site Settings. EmbedCMS will automatically inject a self-referencing canonical tag onto all server-rendered pages.
+          </p>
+        </div>
+      </section>
+
+      <!-- Live Mock Frame Section -->
+      <section class="section" style="border-top: 1px solid var(--border); background: var(--card); padding-bottom: 0;">
+        <div class="wrap" style="max-width: 1200px;">
+          <div class="section-title" style="margin-bottom: 2rem;">
+            <h2>Live SSR Mock Viewer</h2>
+            <p>Below is a browser frame displaying the raw server-rendered SSR blog output for this project.</p>
+          </div>
+
+          <div style="background: #18181b; border: 1px solid var(--border); border-bottom: none; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 0.75rem 1rem; display: flex; align-items: center; gap: 0.5rem; font-family: monospace; font-size: 0.8125rem;">
+            <span style="height: 0.625rem; width: 0.625rem; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+            <span style="height: 0.625rem; width: 0.625rem; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
+            <span style="height: 0.625rem; width: 0.625rem; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+            <span style="background: #09090b; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 1rem; color: var(--text-muted); flex: 1; text-align: center;">
+              https://yourdomain.com/blog
             </span>
           </div>
           <!-- SSR Blog Iframe -->
@@ -41,7 +82,7 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
 
     <!-- Configure Proxy Iframe -->
     <script>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Contact — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>Contact — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
     <style>
       .form-group {
         margin-bottom: 1.25rem;
@@ -41,7 +41,7 @@
           <span class="hero-tag">CONTACT</span>
           <h1>Get in touch with us.</h1>
           <p>
-            Have a manual process you want automated? Let us review your sheet files and give you a free estimate.
+            Have questions about endpoints, custom subdomain mapping, or webhook setups? We're here to help.
           </p>
         </div>
       </section>
@@ -50,22 +50,20 @@
         <div class="wrap">
           <div class="grid-2">
             <!-- Contact details -->
-            <div class="space-y-6">
-              <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 1rem;">Bangalore Office</h2>
+            <div>
+              <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 1rem;">Developer Support</h2>
               <p style="color: var(--text-muted); margin-bottom: 2rem;">
-                Our engineers are available on call and WhatsApp for support and consultations.
+                Our core engineering team responds to developer inquiries within 24 hours.
               </p>
-              <div style="font-size: 0.9375rem; space-y-4: 1rem; color: var(--text-muted);">
-                <p style="margin-bottom: 0.75rem;"><strong>Email:</strong> support@sheetpilot.in</p>
-                <p style="margin-bottom: 0.75rem;"><strong>Phone/WhatsApp:</strong> +91 888 440 6029</p>
-                <p style="margin-bottom: 0.75rem;"><strong>Office:</strong> Indira Nagar, Bengaluru, Karnataka 560038</p>
+              <div style="font-size: 0.9375rem; color: var(--text-muted);">
+                <p style="margin-bottom: 0.75rem;"><strong>Email:</strong> support@embedcms.com</p>
               </div>
             </div>
 
             <!-- Form -->
             <div class="card">
               <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1.5rem;">Send a message</h3>
-              <form onsubmit="event.preventDefault(); alert('Message sent successfully!');">
+              <form onsubmit="event.preventDefault(); alert('Inquiry sent successfully!');">
                 <div class="form-group">
                   <label class="form-label">Name</label>
                   <input type="text" required class="form-input" placeholder="Enter name" />
@@ -75,14 +73,10 @@
                   <input type="email" required class="form-input" placeholder="Enter email" />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">WhatsApp Number</label>
-                  <input type="tel" required class="form-input" placeholder="+91..." />
+                  <label class="form-label">Message / Tech Stack Details</label>
+                  <textarea required class="form-input" rows="4" placeholder="How can we help? Tell us about your website tech stack..."></textarea>
                 </div>
-                <div class="form-group">
-                  <label class="form-label">Description of sheet manual task</label>
-                  <textarea required class="form-input" rows="4" placeholder="Briefly describe what you copy and paste..."></textarea>
-                </div>
-                <button type="submit" class="btn-whatsapp" style="width: 100%; justify-content: center; font-size: 1rem; padding: 0.625rem 1rem;">
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; font-size: 1rem; padding: 0.625rem 1rem;">
                   Send Inquiry
                 </button>
               </form>
@@ -94,6 +88,6 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
   </body>
 </html>

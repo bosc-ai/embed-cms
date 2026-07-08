@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Webhooks Integration &amp; Simulator — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>Webhooks &amp; Build Triggers — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
     <style>
       .terminal-log {
         background: #000;
@@ -27,48 +27,72 @@
       <section class="hero">
         <div class="wrap">
           <span class="hero-tag">METHOD 4: WEBHOOKS &amp; BUILD TRIGGERS</span>
-          <h1>Webhook build trigger simulator.</h1>
+          <h1>Webhooks &amp; Deploy Trigger Setup</h1>
           <p>
-            This interactive simulator shows what happens when content updates fire a webhook POST request to your target build pipeline (e.g. Vercel).
+            Trigger external server scripts, rebuild production static bundles (Vercel, Netlify), or purge on-demand caches whenever a post changes.
           </p>
         </div>
       </section>
 
+      <!-- Docs Section -->
       <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap" style="max-width: 800px; color: var(--text-muted); line-height: 1.8;">
+          <h2 style="color: var(--text); margin-bottom: 1rem;">How Webhooks Work</h2>
+          <p style="margin-bottom: 1.5rem;">
+            When you save or delete a post, EmbedCMS triggers a non-blocking POST request to the **Webhook URL** specified in your site settings. This request contains a JSON payload detailing the change event, allowing your server to take immediate action (such as rebuilding static assets).
+          </p>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">Vercel Deploy Hook Setup</h2>
+          <ol style="margin-left: 1.5rem; margin-bottom: 1.5rem;">
+            <li style="margin-bottom: 0.5rem;">Go to your project dashboard on Vercel and navigate to <strong>Settings &gt; Git &gt; Deploy Hooks</strong>.</li>
+            <li style="margin-bottom: 0.5rem;">Create a new deploy hook, name it (e.g. `embedcms-deploy`), and select the target build branch.</li>
+            <li style="margin-bottom: 0.5rem;">Copy the generated unique HTTP POST URL.</li>
+            <li style="margin-bottom: 0.5rem;">In your EmbedCMS dashboard, paste this URL into the <strong>Webhook URL</strong> input inside your Site Settings, and save.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Interactive simulator Section -->
+      <section class="section" style="border-top: 1px solid var(--border); background: var(--card)">
         <div class="wrap">
+          <div class="section-title">
+            <h2>Interactive Webhook &amp; Deploy Simulator</h2>
+            <p>Click the button to simulate a writer saving an article inside EmbedCMS and Vercel starting a production deploy run.</p>
+          </div>
+
           <div class="grid-2">
-            <!-- Event Fire -->
+            <!-- Simulator Controls -->
             <div>
-              <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">1. Save a post inside EmbedCMS</h2>
+              <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem;">1. Trigger Event</h3>
               <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
-                When you create, modify, or delete a blog article in your CMS dashboard, a POST request with the updated post JSON is fired automatically.
+                Simulate publishing a new article to trigger the webhook trigger flow:
               </p>
-              <button id="btn-fire" class="btn-whatsapp" style="font-size: 0.9375rem; padding: 0.625rem 1.25rem;">
+              <button id="btn-fire" class="btn-primary" style="font-size: 0.9375rem; padding: 0.625rem 1.25rem;">
                 ⚡ Save Post &amp; Fire Webhook
               </button>
 
-              <h3 style="font-size: 1.125rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.75rem;">Webhook JSON Payload</h3>
-              <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; p-4: 1rem; padding: 1rem; font-family: monospace; font-size: 0.75rem; color: var(--text-muted); overflow-x: auto;"><code id="payload-code">{
+              <h3 style="font-size: 1.125rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.75rem;">Webhook POST Body</h3>
+              <pre style="background: #09090b; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.75rem; color: var(--text-muted); overflow-x: auto;"><code id="payload-code">{
   "event": "post.saved",
-  "timestamp": "2026-07-08T13:18:00Z",
+  "timestamp": "2026-07-08T13:26:00Z",
   "post": {
-    "title": "Automating Google Sheets Daily PDFs",
-    "slug": "automating-google-sheets-daily-pdfs",
+    "title": "Configuring Webhooks on Static Sites",
+    "slug": "configuring-webhooks-on-static-sites",
     "status": "published",
     "type": "blog"
   }
 }</code></pre>
             </div>
 
-            <!-- Build Logs -->
+            <!-- Terminal Output -->
             <div>
-              <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">2. Target host redeploys</h2>
+              <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem;">2. Web Server Deploy Logs</h3>
               <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
-                Your hosting provider (e.g. Vercel / Netlify) intercepts the POST webhook call and starts a production build run.
+                Simulating host build execution in response to the webhook call:
               </p>
               <div class="terminal-log" id="terminal">
 --- Webhook build trigger terminal ---
-[Idle] Waiting for build trigger...
+[Idle] Waiting for trigger...
               </div>
             </div>
           </div>
@@ -78,9 +102,9 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
 
-    <!-- Webhook logic -->
+    <!-- Webhook Simulator Javascript -->
     <script>
       (function () {
         const btn = document.getElementById("btn-fire");
@@ -89,20 +113,20 @@
 
         const logLines = [
           "[18:42:01] ⚡ Webhook trigger received: event=post.saved",
-          "[18:42:02] 🔍 Queueing production build for sheetpilot-website",
-          "[18:42:03] 📦 Cloning github.com/sheetpilot/website:main...",
-          "[18:42:05] 🔧 Installing node_modules and setup configurations...",
+          "[18:42:02] 🔍 Queueing production build for static-site",
+          "[18:42:03] 📦 Cloning github.com/user/project:main...",
+          "[18:42:05] 🔧 Installing project node modules...",
           "[18:42:08] 🚀 Running command: 'npm run build'...",
           "[18:42:10]    ▲ Next.js 16.2.9 compiling layout templates",
           "[18:42:12]    ✓ Static HTML pages generated successfully",
-          "[18:42:14]    ✓ Static API cache revalidated for '/blog/automating-google-sheets-daily-pdfs'",
-          "[18:42:16] 🎉 Deployment finished! Build active on sheetpilot.in."
+          "[18:42:14]    ✓ Static API cache revalidated for '/blog/configuring-webhooks-on-static-sites'",
+          "[18:42:16] 🎉 Deployment finished! Build active on yourdomain.com."
         ];
 
         btn.addEventListener("click", () => {
           btn.disabled = true;
           term.textContent = "";
-          code.style.color = "#10b981"; // Highlight payload on trigger
+          code.style.color = "#22c55e";
 
           let index = 0;
           const interval = setInterval(() => {
@@ -115,7 +139,7 @@
               btn.disabled = false;
               code.style.color = "";
             }
-          }, 1200);
+          }, 1000);
         });
       })();
     </script>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>JSON API Integration — SheetPilot</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>JSON API Integration &amp; Documentation — EmbedCMS</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
     <style>
       .api-post-card {
         cursor: pointer;
@@ -55,34 +55,76 @@
       <section class="hero">
         <div class="wrap">
           <span class="hero-tag">METHOD 2: HEADLESS JSON API</span>
-          <h1>Headless API client rendering.</h1>
+          <h1>REST API Developer Portal</h1>
           <p>
-            This page makes direct fetch calls to `/api/v1/posts` and renders clean custom HTML without any iframes or third-party layouts.
+            Retrieve raw JSON post payloads from our endpoints and build completely custom layouts using React, Vue, Next.js, or mobile frameworks.
           </p>
         </div>
       </section>
 
+      <!-- Docs Section -->
       <section class="section" style="border-top: 1px solid var(--border)">
-        <div class="wrap" id="api-root">
-          <!-- Loading state -->
-          <div id="api-loading" style="text-align: center; color: var(--text-muted);">
-            Loading blog posts from API...
+        <div class="wrap" style="max-width: 800px; color: var(--text-muted); line-height: 1.8;">
+          <h2 style="color: var(--text); margin-bottom: 1rem;">1. Fetch All Posts</h2>
+          <p style="margin-bottom: 1rem;">
+            Make a GET request to the following public endpoint to retrieve your published article list:
+          </p>
+          <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.8125rem; color: var(--text-muted); overflow-x: auto; margin-bottom: 1.5rem;"><code>GET https://embedcms.com/api/v1/posts?site=YOUR_PUBLIC_KEY</code></pre>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">2. Fetch Single Post Details</h2>
+          <p style="margin-bottom: 1rem;">
+            Query a specific post object by its slug:
+          </p>
+          <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.8125rem; color: var(--text-muted); overflow-x: auto; margin-bottom: 1.5rem;"><code>GET https://embedcms.com/api/v1/posts/YOUR_POST_SLUG?site=YOUR_PUBLIC_KEY</code></pre>
+
+          <h2 style="color: var(--text); margin-bottom: 1rem; margin-top: 2rem;">Sample Next.js Code Implementation</h2>
+          <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.8125rem; color: var(--text-muted); overflow-x: auto; margin-bottom: 1.5rem;"><code>// Fetching posts in a Next.js Server Component
+async function BlogPage() {
+  const res = await fetch('https://embedcms.com/api/v1/posts?site=pub_demo', {
+    next: { revalidate: 3600 } // Cache and revalidate hourly
+  });
+  const { posts } = await res.json();
+
+  return (
+    &lt;div className="grid gap-6"&gt;
+      {posts.map(post =&gt; (
+        &lt;article key={post.id}&gt;
+          &lt;h2&gt;{post.title}&lt;/h2&gt;
+          &lt;p&gt;{post.excerpt}&lt;/p&gt;
+        &lt;/article&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- Live API Demo Section -->
+      <section class="section" style="border-top: 1px solid var(--border); background: var(--card)">
+        <div class="wrap">
+          <div class="section-title">
+            <h2>Live API Render Demo</h2>
+            <p>The grid below makes fetch requests to our JSON endpoint and mounts the posts client-side.</p>
           </div>
 
-          <!-- Feed list container -->
-          <div id="api-list" class="grid-3" style="display: none;"></div>
-
-          <!-- Single post detail container -->
-          <div id="api-detail" style="display: none; max-width: 760px; margin: 0 auto;"></div>
+          <div id="api-root">
+            <div id="api-loading" style="text-align: center; color: var(--text-muted);">
+              Querying REST API endpoint...
+            </div>
+            <!-- Feed Grid -->
+            <div id="api-list" class="grid-3" style="display: none;"></div>
+            <!-- Detail Page -->
+            <div id="api-detail" style="display: none; max-width: 760px; margin: 0 auto;"></div>
+          </div>
         </div>
       </section>
     </main>
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
 
-    <!-- Headless API logic -->
+    <!-- Run headles AJAX logic -->
     <script>
       (function () {
         const params = new URLSearchParams(window.location.search);
@@ -92,7 +134,6 @@
         const loadingEl = document.getElementById("api-loading");
         const detailEl = document.getElementById("api-detail");
 
-        // Fetch post list
         fetch(`/api/v1/posts?site=${siteKey}`)
           .then(res => res.json())
           .then(data => {

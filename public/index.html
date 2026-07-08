@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SheetPilot — Done-for-you Google Sheets Automation</title>
-    <link rel="stylesheet" href="/sheetpilot.css" />
+    <title>EmbedCMS — The headless CMS that embeds anywhere in 2 minutes</title>
+    <link rel="stylesheet" href="/embedcms-shared.css" />
   </head>
   <body>
     <header id="sp-header"></header>
@@ -13,13 +13,13 @@
       <!-- Hero -->
       <section class="hero">
         <div class="wrap">
-          <span class="hero-tag">BANGALORE'S SHEET EXPERTS</span>
-          <h1>Google Sheets automation that runs free forever.</h1>
+          <span class="hero-tag">HEADLESS CONTENT MANAGEMENT</span>
+          <h1>Write content once. Embed it anywhere.</h1>
           <p>
-            We build custom scripts and integrations directly inside your spreadsheets, letting you run enterprise workflows on Google's free servers.
+            EmbedCMS is a lightweight headless CMS. Publish posts, resources, and articles using our rich editor, and render them on your website in 2 minutes.
           </p>
-          <a href="https://wa.me/918884406029" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" style="padding: 0.75rem 1.75rem; font-size: 1rem;">
-            Get Free Consultation &rarr;
+          <a href="/signup" class="btn-primary" style="padding: 0.75rem 1.75rem; font-size: 1rem;">
+            Create Free Account &rarr;
           </a>
         </div>
       </section>
@@ -28,46 +28,49 @@
       <section class="section" style="border-top: 1px solid var(--border)">
         <div class="wrap">
           <div class="section-title">
-            <h2>Why Bangalore SMEs choose SheetPilot</h2>
-            <p>Enterprise automation without the subscription fees.</p>
+            <h2>Why developers choose EmbedCMS</h2>
+            <p>Simple integrations. Absolute design flexibility.</p>
           </div>
           <div class="grid-3">
             <div class="card">
-              <h3 class="card-title">Zero Monthly Hosting</h3>
-              <p class="card-desc">Your automation scripts compile directly inside Google Apps Script, executing on Google’s servers for free.</p>
+              <h3 class="card-title">2-Minute Snippet</h3>
+              <p class="card-desc">No complicated API configurations required. Copy and paste our script tag to mount a complete, styled blog immediately.</p>
             </div>
             <div class="card">
-              <h3 class="card-title">100% Custom Tailored</h3>
-              <p class="card-desc">No rigid templates. We build workflows exactly matched to your accounting, sales, or logistics templates.</p>
+              <h3 class="card-title">100% Headless API</h3>
+              <p class="card-desc">Prefer server rendering or custom layouts? Fetch raw JSON posts from our endpoints and style completely with your own CSS.</p>
             </div>
             <div class="card">
-              <h3 class="card-title">Local Support</h3>
-              <p class="card-desc">Direct WhatsApp and call support with our Bangalore engineering team to update scripts whenever templates change.</p>
+              <h3 class="card-title">SEO Ready Proxy</h3>
+              <p class="card-desc">Serve static or server-rendered pages directly from your main domain using reverse proxy rewrites to improve Google rank.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Services Sneak Peek -->
+      <!-- Code Preview -->
       <section class="section" style="border-top: 1px solid var(--border); background: var(--card)">
         <div class="wrap">
           <div class="grid-2" style="align-items: center;">
             <div>
-              <h2 style="font-size: 2.25rem; font-weight: 800; line-height: 1.2; margin-bottom: 1rem;">Automate reports, sync databases, send alerts.</h2>
+              <h2 style="font-size: 2.25rem; font-weight: 800; line-height: 1.2; margin-bottom: 1rem;">Embed with a simple script snippet.</h2>
               <p style="color: var(--text-muted); margin-bottom: 2rem;">
-                Stop manually copying and pasting rows. We configure real-time updates from your CRM, inventory system, or WhatsApp gateways directly into your master dashboard sheet.
+                Mount your blog onto any target container. EmbedCMS automatically injects category filters, search bars, pagination, and dynamic detail overlays.
               </p>
-              <a href="/services.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">
-                See our services &rarr;
+              <a href="/methods.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">
+                See all integration methods &rarr;
               </a>
             </div>
-            <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 1rem; padding: 2rem; font-family: monospace; font-size: 0.875rem; color: var(--primary);">
-              <p style="color: var(--text-muted); margin-bottom: 0.5rem;">// SheetPilot Apps Script</p>
-              <p>function runDailyReport() {</p>
-              <p style="padding-left: 1.5rem">const data = fetchSalesData();</p>
-              <p style="padding-left: 1.5rem">updateDashboard(data);</p>
-              <p style="padding-left: 1.5rem">sendWhatsAppAlert("+918884406029", "Sales report compiled successfully!");</p>
-              <p>}</p>
+            <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 1rem; padding: 2rem; font-family: monospace; font-size: 0.875rem; color: var(--primary); overflow-x: auto;">
+              <p style="color: var(--text-muted); margin-bottom: 0.5rem;">&lt;!-- 1. Mount point --&gt;</p>
+              <p>&lt;div id="embedcms-content"&gt;&lt;/div&gt;</p>
+              <br>
+              <p style="color: var(--text-muted); margin-bottom: 0.5rem;">&lt;!-- 2. Embed snippet --&gt;</p>
+              <p>&lt;script</p>
+              <p style="padding-left: 1.5rem">src="https://embedcms.com/embed.js"</p>
+              <p style="padding-left: 1.5rem">data-site="YOUR_PUBLIC_KEY"</p>
+              <p style="padding-left: 1.5rem">data-target="#embedcms-content"</p>
+              <p>&gt;&lt;/script&gt;</p>
             </div>
           </div>
         </div>
@@ -76,6 +79,6 @@
 
     <footer id="sp-footer"></footer>
 
-    <script src="/sheetpilot.js"></script>
+    <script src="/embedcms-shared.js"></script>
   </body>
 </html>

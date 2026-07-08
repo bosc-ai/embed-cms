@@ -25,7 +25,6 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
-  flex-col: column;
   flex-direction: column;
 }
 
@@ -99,7 +98,7 @@ header nav a:hover, header nav a.active {
   color: var(--primary);
 }
 
-.btn-whatsapp {
+.btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -109,11 +108,11 @@ header nav a:hover, header nav a.active {
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  border-radius: 9999px;
+  border-radius: 8px;
   transition: background-color 0.2s;
 }
 
-.btn-whatsapp:hover {
+.btn-primary:hover {
   background-color: var(--primary-hover);
 }
 
@@ -351,30 +350,6 @@ footer {
 
 .footer-bottom-links a:hover {
   color: var(--text);
-}
-
-/* ----------------------------- Chat Widget ---------------------------- */
-.chat-widget-btn {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 9999px;
-  background-color: #14532d;
-  border: 1px solid var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary);
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: transform 0.2s;
-  z-index: 999;
-}
-
-.chat-widget-btn:hover {
-  transform: scale(1.05);
 }
 
 /* ----------------------------- Miscellaneous -------------------------- */
