@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JavaScript Widget Integration — SheetPilot</title>
+    <link rel="stylesheet" href="/sheetpilot.css" />
+  </head>
+  <body>
+    <header id="sp-header"></header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <span class="hero-tag">METHOD 1: JAVASCRIPT WIDGET</span>
+          <h1>Interactive embed widget rendering.</h1>
+          <p>
+            This page is powered by the EmbedCMS JavaScript snippet (`embed.js`). It renders category filters, instant search, and overlays completely client-side.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap">
+          <!-- EmbedCMS mount point -->
+          <div id="embedcms-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="sp-footer"></footer>
+
+    <script src="/sheetpilot.js"></script>
+
+    <!-- EmbedCMS Loader -->
+    <script>
+      (function () {
+        const params = new URLSearchParams(window.location.search);
+        const key = params.get("site") || "pub_demo";
+        const target = document.getElementById("embedcms-content");
+        if (!target) return;
+
+        const s = document.createElement("script");
+        s.src = "/embed.js";
+        s.setAttribute("data-site", key);
+        s.setAttribute("data-target", "#embedcms-content");
+        s.setAttribute("data-theme", "dark");
+        s.setAttribute("data-accent", "#22c55e");
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

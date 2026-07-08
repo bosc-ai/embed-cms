@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JSON API Integration — SheetPilot</title>
+    <link rel="stylesheet" href="/sheetpilot.css" />
+    <style>
+      .api-post-card {
+        cursor: pointer;
+      }
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 2rem;
+        cursor: pointer;
+      }
+      .article-meta {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin: 0.5rem 0 2rem;
+      }
+      .article-body {
+        line-height: 1.8;
+      }
+      .article-body p {
+        margin-bottom: 1.5rem;
+      }
+      .article-body h2 {
+        color: var(--text);
+        font-size: 1.5rem;
+        margin: 2rem 0 1rem;
+      }
+      .article-body h3 {
+        color: var(--text);
+        font-size: 1.25rem;
+        margin: 1.5rem 0 0.75rem;
+      }
+      .article-body ul {
+        margin: 0 0 1.5rem 1.5rem;
+      }
+      .article-body li {
+        margin-bottom: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="sp-header"></header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <span class="hero-tag">METHOD 2: HEADLESS JSON API</span>
+          <h1>Headless API client rendering.</h1>
+          <p>
+            This page makes direct fetch calls to `/api/v1/posts` and renders clean custom HTML without any iframes or third-party layouts.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap" id="api-root">
+          <!-- Loading state -->
+          <div id="api-loading" style="text-align: center; color: var(--text-muted);">
+            Loading blog posts from API...
+          </div>
+
+          <!-- Feed list container -->
+          <div id="api-list" class="grid-3" style="display: none;"></div>
+
+          <!-- Single post detail container -->
+          <div id="api-detail" style="display: none; max-width: 760px; margin: 0 auto;"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="sp-footer"></footer>
+
+    <script src="/sheetpilot.js"></script>
+
+    <!-- Headless API logic -->
+    <script>
+      (function () {
+        const params = new URLSearchParams(window.location.search);
+        const siteKey = params.get("site") || "pub_demo";
+
+        const listEl = document.getElementById("api-list");
+        const loadingEl = document.getElementById("api-loading");
+        const detailEl = document.getElementById("api-detail");
+
+        // Fetch post list
+        fetch(`/api/v1/posts?site=${siteKey}`)
+          .then(res => res.json())
+          .then(data => {
+            loadingEl.style.display = "none";
+            if (!data.posts || data.posts.length === 0) {
+              loadingEl.textContent = "No posts found for this site key.";
+              loadingEl.style.display = "block";
+              return;
+            }
+            renderList(data.posts);
+          })
+          .catch(err => {
+            loadingEl.textContent = "Error loading posts: " + err.message;
+          });
+
+        function renderList(posts) {
+          listEl.innerHTML = "";
+          posts.forEach(post => {
+            const card = document.createElement("div");
+            card.className = "card api-post-card";
+            card.innerHTML = `
+              <span class="badge badge-green" style="margin-bottom: 1rem;">${post.type.toUpperCase()}</span>
+              <h3 class="card-title">${post.title}</h3>
+              <p class="card-desc" style="margin-bottom: 1rem;">${post.excerpt || ""}</p>
+              <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">
+                Updated ${new Date(post.updatedAt).toLocaleDateString()}
+              </span>
+            `;
+            card.addEventListener("click", () => showPost(post.slug));
+            listEl.appendChild(card);
+          });
+          listEl.style.display = "grid";
+          detailEl.style.display = "none";
+        }
+
+        function showPost(slug) {
+          listEl.style.display = "none";
+          detailEl.style.display = "none";
+          loadingEl.textContent = "Loading post content...";
+          loadingEl.style.display = "block";
+
+          fetch(`/api/v1/posts/${slug}?site=${siteKey}`)
+            .then(res => res.json())
+            .then(data => {
+              loadingEl.style.display = "none";
+              if (!data.post) {
+                loadingEl.textContent = "Post not found.";
+                loadingEl.style.display = "block";
+                return;
+              }
+              renderDetail(data.post);
+            })
+            .catch(err => {
+              loadingEl.textContent = "Error loading post detail: " + err.message;
+              loadingEl.style.display = "block";
+            });
+        }
+
+        function renderDetail(post) {
+          detailEl.innerHTML = `
+            <div class="back-link" id="btn-back">&larr; Back to all posts</div>
+            <h2 style="font-size: 2.25rem; font-weight: 800; line-height: 1.2;">${post.title}</h2>
+            <div class="article-meta">
+              <span>Published ${new Date(post.publishedAt || post.createdAt).toLocaleDateString()}</span>
+              ${post.tags ? `<span style="margin-left: 1rem;">Tags: ${post.tags}</span>` : ""}
+            </div>
+            <div class="article-body">${post.content}</div>
+          `;
+          detailEl.querySelector("#btn-back").addEventListener("click", () => {
+            detailEl.style.display = "none";
+            listEl.style.display = "grid";
+          });
+          detailEl.style.display = "block";
+        }
+      })();
+    </script>
+  </body>
+</html>

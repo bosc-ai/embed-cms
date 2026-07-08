@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Webhooks Integration &amp; Simulator — SheetPilot</title>
+    <link rel="stylesheet" href="/sheetpilot.css" />
+    <style>
+      .terminal-log {
+        background: #000;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 0.8125rem;
+        color: #10b981;
+        padding: 1rem;
+        height: 240px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="sp-header"></header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <span class="hero-tag">METHOD 4: WEBHOOKS &amp; BUILD TRIGGERS</span>
+          <h1>Webhook build trigger simulator.</h1>
+          <p>
+            This interactive simulator shows what happens when content updates fire a webhook POST request to your target build pipeline (e.g. Vercel).
+          </p>
+        </div>
+      </section>
+
+      <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap">
+          <div class="grid-2">
+            <!-- Event Fire -->
+            <div>
+              <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">1. Save a post inside EmbedCMS</h2>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                When you create, modify, or delete a blog article in your CMS dashboard, a POST request with the updated post JSON is fired automatically.
+              </p>
+              <button id="btn-fire" class="btn-whatsapp" style="font-size: 0.9375rem; padding: 0.625rem 1.25rem;">
+                ⚡ Save Post &amp; Fire Webhook
+              </button>
+
+              <h3 style="font-size: 1.125rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.75rem;">Webhook JSON Payload</h3>
+              <pre style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; p-4: 1rem; padding: 1rem; font-family: monospace; font-size: 0.75rem; color: var(--text-muted); overflow-x: auto;"><code id="payload-code">{
+  "event": "post.saved",
+  "timestamp": "2026-07-08T13:18:00Z",
+  "post": {
+    "title": "Automating Google Sheets Daily PDFs",
+    "slug": "automating-google-sheets-daily-pdfs",
+    "status": "published",
+    "type": "blog"
+  }
+}</code></pre>
+            </div>
+
+            <!-- Build Logs -->
+            <div>
+              <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">2. Target host redeploys</h2>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                Your hosting provider (e.g. Vercel / Netlify) intercepts the POST webhook call and starts a production build run.
+              </p>
+              <div class="terminal-log" id="terminal">
+--- Webhook build trigger terminal ---
+[Idle] Waiting for build trigger...
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="sp-footer"></footer>
+
+    <script src="/sheetpilot.js"></script>
+
+    <!-- Webhook logic -->
+    <script>
+      (function () {
+        const btn = document.getElementById("btn-fire");
+        const term = document.getElementById("terminal");
+        const code = document.getElementById("payload-code");
+
+        const logLines = [
+          "[18:42:01] ⚡ Webhook trigger received: event=post.saved",
+          "[18:42:02] 🔍 Queueing production build for sheetpilot-website",
+          "[18:42:03] 📦 Cloning github.com/sheetpilot/website:main...",
+          "[18:42:05] 🔧 Installing node_modules and setup configurations...",
+          "[18:42:08] 🚀 Running command: 'npm run build'...",
+          "[18:42:10]    ▲ Next.js 16.2.9 compiling layout templates",
+          "[18:42:12]    ✓ Static HTML pages generated successfully",
+          "[18:42:14]    ✓ Static API cache revalidated for '/blog/automating-google-sheets-daily-pdfs'",
+          "[18:42:16] 🎉 Deployment finished! Build active on sheetpilot.in."
+        ];
+
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          term.textContent = "";
+          code.style.color = "#10b981"; // Highlight payload on trigger
+
+          let index = 0;
+          const interval = setInterval(() => {
+            if (index < logLines.length) {
+              term.textContent += logLines[index] + "\n";
+              term.scrollTop = term.scrollHeight;
+              index++;
+            } else {
+              clearInterval(interval);
+              btn.disabled = false;
+              code.style.color = "";
+            }
+          }, 1200);
+        });
+      })();
+    </script>
+  </body>
+</html>

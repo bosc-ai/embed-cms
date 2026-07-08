@@ -27,6 +27,7 @@
           <a href="/services.html" class="${active("services")}">Services</a>
           <a href="/pricing.html" class="${active("pricing")}">Pricing</a>
           <a href="/case-studies.html" class="${active("case-studies")}">Case Studies</a>
+          <a href="/methods.html" class="${active("methods") || active("method-")}">Methods</a>
           <a href="/resources.html" class="${active("resources")}">Resources</a>
         </nav>
         <a href="https://wa.me/918884406029" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
@@ -79,6 +80,7 @@
             <ul class="footer-links">
               <li><a href="/about.html" class="${active("about")}">About Us</a></li>
               <li><a href="/contact.html" class="${active("contact")}">Contact</a></li>
+              <li><a href="/methods.html" class="${active("methods") || active("method-")}">Methods</a></li>
               <li><a href="#">Blog<span class="footer-badge">Soon</span></a></li>
               <li><a href="#">Articles<span class="footer-badge">Soon</span></a></li>
               <li><a href="/resources.html" class="${active("resources")}">Resources</a></li>
