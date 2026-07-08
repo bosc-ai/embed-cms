@@ -79,21 +79,82 @@ export default async function SitePage({
         </div>
       </div>
 
-      {/* Embed snippet */}
-      <section className="card card-pad">
-        <EmbedSnippet baseUrl={baseUrl} publicKey={site.publicKey} />
+      {/* Integration Guides Grid */}
+      <section className="space-y-3">
+        <h2 className="font-semibold text-lg">Connect to your website</h2>
+        <p className="text-sm text-zinc-500">
+          EmbedCMS is a headless CMS. Choose an integration method below to render blog posts on your target website.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link
+            href={`/dashboard/sites/${site.id}/guides/js-widget`}
+            className="card card-pad hover:-translate-y-0.5 hover:shadow-md transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xl">🔌</span>
+                <span className="badge badge-green">Widget</span>
+              </div>
+              <h3 className="font-bold text-zinc-800 mt-3">JavaScript Snippet</h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Best for WordPress, Webflow, Wix, Squarespace, and custom HTML pages. Copy-paste a simple script in 2 minutes.
+              </p>
+            </div>
+            <span className="text-sm font-semibold text-brand mt-4 block">View Setup Guide &rarr;</span>
+          </Link>
+
+          <Link
+            href={`/dashboard/sites/${site.id}/guides/reverse-proxy`}
+            className="card card-pad hover:-translate-y-0.5 hover:shadow-md transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xl">🚀</span>
+                <span className="badge badge-sky">SEO Pages</span>
+              </div>
+              <h3 className="font-bold text-zinc-800 mt-3">Reverse Proxy &amp; Subdomains</h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Best for Vercel, Netlify, or Nginx. Serve styled, server-rendered posts directly from your main domain at <code>/blog/*</code>.
+              </p>
+            </div>
+            <span className="text-sm font-semibold text-brand mt-4 block">View Setup Guide &rarr;</span>
+          </Link>
+
+          <Link
+            href={`/dashboard/sites/${site.id}/guides/headless-api`}
+            className="card card-pad hover:-translate-y-0.5 hover:shadow-md transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xl">🔑</span>
+                <span className="badge badge-amber">JSON API</span>
+              </div>
+              <h3 className="font-bold text-zinc-800 mt-3">Headless REST API</h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Best for Next.js, Gatsby, Svelte, Nuxt, or mobile apps. Fetch JSON data and style completely with your own CSS/Tailwind.
+              </p>
+            </div>
+            <span className="text-sm font-semibold text-brand mt-4 block">View Setup Guide &rarr;</span>
+          </Link>
+
+          <Link
+            href={`/dashboard/sites/${site.id}/guides/webhooks`}
+            className="card card-pad hover:-translate-y-0.5 hover:shadow-md transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xl">⚡</span>
+                <span className="badge badge-purple">Webhooks</span>
+              </div>
+              <h3 className="font-bold text-zinc-800 mt-3">Webhooks &amp; Build Triggers</h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Automatically trigger Vercel/Netlify redeploys or Next.js on-demand cache revalidation when post updates are published.
+              </p>
+            </div>
+            <span className="text-sm font-semibold text-brand mt-4 block">View Setup Guide &rarr;</span>
+          </Link>
+        </div>
       </section>
-
-      {/* Real SEO pages (hosted blog) */}
-      <HostedBlogSection
-        baseUrl={baseUrl}
-        publicKey={site.publicKey}
-        customDomain={site.customDomain}
-        blogBaseUrl={site.blogBaseUrl}
-      />
-
-      {/* Webhooks & external deployments */}
-      <WebhookSection webhookUrl={site.webhookUrl} />
 
       {/* Export — content ownership */}
       <section className="card card-pad">
@@ -252,147 +313,4 @@ export default async function SitePage({
   );
 }
 
-function HostedBlogSection({
-  baseUrl,
-  publicKey,
-  customDomain,
-  blogBaseUrl,
-}: {
-  baseUrl: string;
-  publicKey: string;
-  customDomain: string | null;
-  blogBaseUrl: string | null;
-}) {
-  const ssrBase = `${baseUrl}/sites/${publicKey}/blog`;
-  const host = baseUrl.replace(/^https?:\/\//, "");
-  const vercelSnippet = `{
-  "rewrites": [
-    { "source": "/blog", "destination": "${ssrBase}" },
-    { "source": "/blog/:path*", "destination": "${ssrBase}/:path*" }
-  ]
-}`;
-  const nginxSnippet = `location /blog/ {
-  proxy_pass ${ssrBase}/;
-  proxy_set_header Host ${host};
-}`;
-  const canonicalExample = blogBaseUrl
-    ? `${blogBaseUrl.replace(/\/+$/, "")}/your-post-slug`
-    : "https://yourdomain.com/blog/your-post-slug";
 
-  return (
-    <section className="card card-pad">
-      <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Real pages on your own domain (SEO)</h2>
-        <span className="badge badge-green">Server-rendered</span>
-      </div>
-      <p className="mt-1 text-sm text-zinc-500">
-        Each post becomes a real, server-rendered page served <strong>from your own
-        domain</strong> at <code>/blog/…</code> — full HTML, its own URL, and a
-        self-referencing canonical. No redirect, no subdomain, no cross-domain
-        canonical. Exactly what Google needs to rank it on your site.
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border)] p-4">
-          <p className="text-sm font-medium">1 · Set your Public blog URL</p>
-          <p className="mt-1 text-sm text-zinc-500">
-            In settings below, set <strong>Public blog URL</strong> to{" "}
-            <code>https://yourdomain.com/blog</code>. That becomes the canonical:
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-200">
-            <code>{`<link rel="canonical"\n  href="${canonicalExample}">`}</code>
-          </pre>
-        </div>
-        <div className="rounded-xl border border-[var(--border)] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">2 · Point /blog at us (rewrite)</p>
-            <CopyButton text={vercelSnippet} label="Copy" className="btn btn-ghost btn-sm" />
-          </div>
-          <p className="mt-1 text-sm text-zinc-500">
-            Add a reverse-proxy rewrite on your host so <code>/blog/*</code> serves
-            these pages (Vercel <code>vercel.json</code> shown; Netlify/Cloudflare/nginx
-            work too):
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
-            <code>{vercelSnippet}</code>
-          </pre>
-        </div>
-      </div>
-
-      <details className="mt-3 text-sm text-zinc-600">
-        <summary className="cursor-pointer select-none font-medium">nginx / Apache proxy</summary>
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
-          <code>{nginxSnippet}</code>
-        </pre>
-      </details>
-
-      <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
-        <p className="text-sm font-medium">Preview the server-rendered pages</p>
-        <a
-          href={`/sites/${publicKey}/blog`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-1 inline-block break-all text-sm font-medium text-brand"
-        >
-          {ssrBase} ↗
-        </a>
-        <p className="mt-2 text-xs text-zinc-500">
-          Alternative: a dedicated subdomain — add a CNAME{" "}
-          <code>blog → {host}</code> and set “Blog subdomain” in settings
-          {customDomain ? (
-            <>
-              {" "}(connected: <code className="text-zinc-700">{customDomain}</code>)
-            </>
-          ) : null}
-          .
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function WebhookSection({ webhookUrl }: { webhookUrl: string | null }) {
-  const payloadExample = `{
-  "event": "post.saved",
-  "timestamp": "2026-07-08T18:00:00.000Z",
-  "post": {
-    "id": "post_id",
-    "title": "My Post",
-    "slug": "my-post",
-    "status": "published",
-    "type": "blog",
-    "tags": "news, product"
-  }
-}`;
-
-  return (
-    <section className="card card-pad">
-      <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Webhooks &amp; Build Triggers</h2>
-        <span className="badge badge-sky">Developer tool</span>
-      </div>
-      <p className="mt-1 text-sm text-zinc-500">
-        Connect external websites (e.g. Next.js, Gatsby, custom servers) by triggering build pipelines or on-demand cache revalidation.
-        Whenever a post is published, saved, or deleted, a POST request is fired to the Webhook URL with the event details.
-      </p>
-
-      {webhookUrl ? (
-        <div className="mt-3 flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg border border-green-200">
-          <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-          <span>Active webhook target: <code>{webhookUrl}</code></span>
-        </div>
-      ) : (
-        <div className="mt-3 text-sm text-zinc-500 bg-zinc-50 px-3 py-2 rounded-lg border border-[var(--border)]">
-          No webhook configured. Add a Webhook URL in Settings below to begin.
-        </div>
-      )}
-
-      <details className="mt-3 text-sm text-zinc-600">
-        <summary className="cursor-pointer select-none font-medium">Show webhook payload format</summary>
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-200">
-          <code>{payloadExample}</code>
-        </pre>
-      </details>
-    </section>
-  );
-}
