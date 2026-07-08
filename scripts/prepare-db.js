@@ -1,6 +1,36 @@
 const fs = require('fs');
 const path = require('path');
 
+// Load environment variables from .env.local and .env files manually
+function loadEnv() {
+  const envFiles = ['.env.local', '.env'];
+  for (const file of envFiles) {
+    const filePath = path.join(__dirname, '..', file);
+    if (fs.existsSync(filePath)) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      content.split('\n').forEach(line => {
+        const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
+        if (match) {
+          const key = match[1];
+          let value = (match[2] || '').trim();
+          if (value.startsWith('"') && value.endsWith('"')) {
+            value = value.slice(1, -1);
+          }
+          if (value.startsWith("'") && value.endsWith("'")) {
+            value = value.slice(1, -1);
+          }
+          // Set environment variable if not already defined (prioritizes shell variables, then env.local, then env)
+          if (process.env[key] === undefined) {
+            process.env[key] = value;
+          }
+        }
+      });
+    }
+  }
+}
+
+loadEnv();
+
 const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 let schema = fs.readFileSync(schemaPath, 'utf8');
 
@@ -24,4 +54,4 @@ if (dbUrl.startsWith('postgres:') || dbUrl.startsWith('postgresql:')) {
 schema = schema.replace(/datasource db \{[\s\S]*?\}/, datasourceBlock);
 
 fs.writeFileSync(schemaPath, schema, 'utf8');
-console.log(`[prepare-db] Updated schema.prisma datasource to match database URL protocol.`);
+console.log(`[prepare-db] Updated schema.prisma datasource to match database URL protocol (loaded environment).`);
