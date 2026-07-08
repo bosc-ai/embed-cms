@@ -38,10 +38,11 @@ const dbUrl = process.env.DATABASE_URL || '';
 
 let datasourceBlock = '';
 if (dbUrl.startsWith('postgres:') || dbUrl.startsWith('postgresql:')) {
+  // Only include directUrl if DIRECT_URL is actually present in the environment (to prevent Prisma validation errors when missing)
+  const hasDirectUrl = !!process.env.DIRECT_URL;
   datasourceBlock = `datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  url       = env("DATABASE_URL")${hasDirectUrl ? '\n  directUrl = env("DIRECT_URL")' : ''}
 }`;
 } else {
   datasourceBlock = `datasource db {
