@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resources — SheetPilot</title>
+    <link rel="stylesheet" href="/sheetpilot.css" />
+  </head>
+  <body>
+    <header id="sp-header"></header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <span class="hero-tag">RESOURCES &amp; ARTICLES</span>
+          <h1>Guides, logs and updates from SheetPilot.</h1>
+          <p>
+            Learn how to automate Google Sheets, connect external APIs, and optimize spreadsheets.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" style="border-top: 1px solid var(--border)">
+        <div class="wrap">
+          <!-- ▼▼▼ EmbedCMS mount point ▼▼▼ -->
+          <div id="embedcms-content"></div>
+          <!-- ▲▲▲ EmbedCMS mount point ▲▲▲ -->
+        </div>
+      </section>
+    </main>
+
+    <footer id="sp-footer"></footer>
+
+    <script src="/sheetpilot.js"></script>
+
+    <!-- EmbedCMS Widget Loader Script -->
+    <script>
+      (function () {
+        const params = new URLSearchParams(window.location.search);
+        const key = params.get("site") || "pub_demo";
+        const target = document.getElementById("embedcms-content");
+        if (!target) return;
+
+        const s = document.createElement("script");
+        s.src = "/embed.js";
+        s.setAttribute("data-site", key);
+        s.setAttribute("data-target", "#embedcms-content");
+        s.setAttribute("data-theme", "dark");
+        s.setAttribute("data-accent", "#22c55e");
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>
