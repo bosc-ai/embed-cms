@@ -4,10 +4,21 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ROLE_BADGE, ROLE_LABEL, isRole } from "@/lib/roles";
 import {
+  PLANS,
+  PLAN_TIERS,
+  PLAN_BADGE,
+  BILLING_CYCLES,
+  CYCLE_LABEL,
+  isPlanTier,
+  isBillingCycle,
+  limitText,
+} from "@/lib/plans";
+import {
   adminDeleteSiteAction,
   adminDeleteUserAction,
   adminSetUserStatusAction,
   adminImpersonateAction,
+  adminSetUserPlanAction,
 } from "@/lib/actions";
 import ConfirmButton from "@/components/ConfirmButton";
 import SubmitButton from "@/components/SubmitButton";
@@ -41,6 +52,8 @@ export default async function AdminUserPage({
   const isSelf = user.id === admin.id;
   const suspended = user.status === "suspended";
   const protectedAccount = isSuper || isSelf;
+  const tier = isPlanTier(user.plan) ? user.plan : "basic";
+  const cycle = isBillingCycle(user.billingCycle) ? user.billingCycle : "monthly";
 
   const parentWorkspace = user.membership
     ? await prisma.user.findUnique({
@@ -118,6 +131,82 @@ export default async function AdminUserPage({
           &apos;s workspace as{" "}
           {ROLE_LABEL[isRole(user.membership!.role) ? user.membership!.role : "developer"]}.
         </p>
+      )}
+
+      {/* Subscription */}
+      {!isSuper && (
+        <section className="card card-pad">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-semibold text-zinc-800">Subscription</h2>
+              <p className="mt-0.5 text-sm text-zinc-500">
+                Assign this account&apos;s plan and billing cycle.
+              </p>
+            </div>
+            <span className={`badge ${PLAN_BADGE[tier]}`}>
+              {PLANS[tier].name} · {CYCLE_LABEL[cycle]}
+            </span>
+          </div>
+
+          <form
+            action={adminSetUserPlanAction}
+            className="mt-4 grid gap-4 sm:grid-cols-3"
+          >
+            <input type="hidden" name="userId" value={user.id} />
+            <label className="block">
+              <span className="label">Plan</span>
+              <select name="plan" defaultValue={tier} className="select">
+                {PLAN_TIERS.map((t) => (
+                  <option key={t} value={t}>
+                    {PLANS[t].name} — ${PLANS[t].monthlyPrice}/mo
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">Billing cycle</span>
+              <select name="billingCycle" defaultValue={cycle} className="select">
+                {BILLING_CYCLES.map((c) => (
+                  <option key={c} value={c}>
+                    {CYCLE_LABEL[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">
+                Renews / expires <span className="hint">(optional)</span>
+              </span>
+              <input
+                type="date"
+                name="planExpiresAt"
+                defaultValue={
+                  user.planExpiresAt
+                    ? user.planExpiresAt.toISOString().slice(0, 10)
+                    : ""
+                }
+                className="input"
+              />
+            </label>
+            <div className="sm:col-span-3">
+              <SubmitButton pendingText="Saving…">Save subscription</SubmitButton>
+            </div>
+          </form>
+
+          <div className="mt-4 grid gap-2 border-t border-zinc-100 pt-4 text-sm text-zinc-600 sm:grid-cols-3">
+            <span>
+              Sites: <strong className="text-zinc-900">{limitText(PLANS[tier].limits.sites)}</strong>
+            </span>
+            <span>
+              Posts / site:{" "}
+              <strong className="text-zinc-900">{limitText(PLANS[tier].limits.postsPerSite)}</strong>
+            </span>
+            <span>
+              Team members:{" "}
+              <strong className="text-zinc-900">{limitText(PLANS[tier].limits.teamMembers)}</strong>
+            </span>
+          </div>
+        </section>
       )}
 
       {/* Sites */}

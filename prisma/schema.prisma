@@ -20,6 +20,10 @@ model User {
   password  String // bcrypt hash
   role      String   @default("user") // user | superadmin  (platform-level role)
   status    String   @default("active") // active | suspended  (set by super admin)
+  // Subscription (assigned by super admin; billing integration comes later).
+  plan          String    @default("basic") // basic | pro | scale
+  billingCycle  String    @default("monthly") // monthly | quarterly | yearly
+  planExpiresAt DateTime? // optional renewal/expiry date, informational for now
   createdAt DateTime @default(now())
   sites     Site[]
 

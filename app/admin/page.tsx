@@ -1,5 +1,12 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import {
+  PLANS,
+  PLAN_BADGE,
+  CYCLE_LABEL,
+  isPlanTier,
+  isBillingCycle,
+} from "@/lib/plans";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
@@ -102,11 +109,12 @@ export default async function AdminPage() {
       <section>
         <h2 className="mb-3 font-semibold">Users</h2>
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[840px] text-sm">
             <thead className="border-b border-[var(--border)] bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-5 py-3 font-medium">Email</th>
                 <th className="px-5 py-3 font-medium">Role</th>
+                <th className="px-5 py-3 font-medium">Plan</th>
                 <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">Sites</th>
                 <th className="px-5 py-3 font-medium">Joined</th>
@@ -118,6 +126,10 @@ export default async function AdminPage() {
                 const isSelf = u.id === admin.id;
                 const isSuper = u.role === "superadmin";
                 const suspended = u.status === "suspended";
+                const tier = isPlanTier(u.plan) ? u.plan : "basic";
+                const cycle = isBillingCycle(u.billingCycle)
+                  ? u.billingCycle
+                  : "monthly";
                 return (
                   <tr key={u.id} className={suspended ? "bg-red-50/40" : ""}>
                     <td className="px-5 py-3">
@@ -135,6 +147,20 @@ export default async function AdminPage() {
                       <span className={`badge ${isSuper ? "badge-sky" : "badge-zinc"}`}>
                         {isSuper ? "admin" : "user"}
                       </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      {isSuper ? (
+                        <span className="text-zinc-300">—</span>
+                      ) : (
+                        <>
+                          <span className={`badge ${PLAN_BADGE[tier]}`}>
+                            {PLANS[tier].name}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-zinc-400">
+                            {CYCLE_LABEL[cycle]}
+                          </span>
+                        </>
+                      )}
                     </td>
                     <td className="px-5 py-3">
                       <span className={`badge ${suspended ? "badge-red" : "badge-green"}`}>

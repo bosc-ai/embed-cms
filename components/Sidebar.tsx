@@ -12,6 +12,7 @@ import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
 import { ROLE_BADGE, ROLE_LABEL, type Role } from "@/lib/roles";
+import { PLANS, PLAN_BADGE, type PlanTier } from "@/lib/plans";
 
 type SiteNav = { id: string; name: string; themeColor: string };
 
@@ -22,6 +23,7 @@ export default function Sidebar({
   role,
   isMember,
   canViewTeam,
+  plan,
 }: {
   email: string;
   isAdmin: boolean;
@@ -29,6 +31,7 @@ export default function Sidebar({
   role: Role;
   isMember: boolean;
   canViewTeam: boolean;
+  plan: PlanTier;
 }) {
   const pathname = usePathname();
   const onDashboardHome = pathname === "/dashboard";
@@ -108,6 +111,13 @@ export default function Sidebar({
       </nav>
 
       <div className="border-t border-[var(--border)] p-3">
+        <Link
+          href="/pricing"
+          className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs transition hover:bg-zinc-100"
+        >
+          <span className="text-zinc-500">Plan</span>
+          <span className={`badge ${PLAN_BADGE[plan]}`}>{PLANS[plan].name}</span>
+        </Link>
         <div className="flex items-center justify-between gap-2 px-3 pb-2">
           <p className="truncate text-xs text-zinc-500">{email}</p>
           <span className={`badge ${ROLE_BADGE[role]} shrink-0`}>

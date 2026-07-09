@@ -198,6 +198,10 @@ body {
 
   /* Confirm modal — replaces native window.confirm() for destructive actions */
   .confirm-dialog {
+    /* Tailwind Preflight resets `margin:0` on every element, which cancels the
+       native <dialog> centering — restore it explicitly so the modal sits dead
+       center of the viewport. */
+    margin: auto;
     width: 100%;
     max-width: min(26rem, calc(100vw - 2rem));
     padding: 0;

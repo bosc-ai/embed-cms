@@ -1,6 +1,7 @@
 import { requireAccount } from "@/lib/account";
 import { can } from "@/lib/roles";
 import SiteCard from "@/components/SiteCard";
+import PlanSummary from "@/components/PlanSummary";
 import { prisma } from "@/lib/db";
 import { createSiteAction } from "@/lib/actions";
 import SubmitButton from "@/components/SubmitButton";
@@ -8,15 +9,21 @@ import SubmitButton from "@/components/SubmitButton";
 export default async function DashboardPage() {
   const account = await requireAccount();
   const canCreate = can(account.role, "create_sites");
-  const sites = await prisma.site.findMany({
-    where: { userId: account.ownerId },
-    orderBy: { createdAt: "desc" },
-    include: {
-      _count: { select: { posts: true } },
-      // Just enough to know whether anything has actually been published.
-      posts: { where: { status: "published" }, select: { id: true }, take: 1 },
-    },
-  });
+  const [sites, teamUsed] = await Promise.all([
+    prisma.site.findMany({
+      where: { userId: account.ownerId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        _count: { select: { posts: true } },
+        // Just enough to know whether anything has actually been published.
+        posts: { where: { status: "published" }, select: { id: true }, take: 1 },
+      },
+    }),
+    prisma.membership.count({
+      where: { ownerId: account.ownerId, status: "active" },
+    }),
+  ]);
+  const postsUsed = sites.reduce((n, s) => n + s._count.posts, 0);
 
   return (
     <div className="space-y-8">
@@ -28,6 +35,15 @@ export default async function DashboardPage() {
           A site is one website you publish to. Connect it once, then publish from here.
         </p>
       </div>
+
+      <PlanSummary
+        plan={account.plan}
+        cycle={account.billingCycle}
+        sitesUsed={sites.length}
+        postsUsed={postsUsed}
+        teamUsed={teamUsed}
+        isMember={account.isMember}
+      />
 
       {/* Create site */}
       {canCreate && (

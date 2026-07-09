@@ -19,6 +19,7 @@ import {
   accountCan,
 } from "./account";
 import { isAssignableRole, type AssignableRole } from "./roles";
+import { isBillingCycle, isPlanTier } from "./plans";
 import { generatePublicKey, slugify } from "./keys";
 import { parseFaqs } from "./content";
 import type { FormState } from "./types";
@@ -407,6 +408,29 @@ export async function adminSetUserStatusAction(formData: FormData) {
   }
   revalidatePath("/admin");
   revalidatePath(`/admin/users/${userId}`);
+}
+
+/** Super admin assigns/updates a user's subscription plan + billing cycle. */
+export async function adminSetUserPlanAction(formData: FormData) {
+  await requireSuperAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  const planRaw = String(formData.get("plan") ?? "basic");
+  const cycleRaw = String(formData.get("billingCycle") ?? "monthly");
+  const expiresRaw = String(formData.get("planExpiresAt") ?? "").trim();
+
+  const plan = isPlanTier(planRaw) ? planRaw : "basic";
+  const billingCycle = isBillingCycle(cycleRaw) ? cycleRaw : "monthly";
+  const parsedExpiry = expiresRaw ? new Date(expiresRaw) : null;
+  const planExpiresAt =
+    parsedExpiry && !isNaN(parsedExpiry.getTime()) ? parsedExpiry : null;
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { plan, billingCycle, planExpiresAt },
+  });
+  revalidatePath("/admin");
+  revalidatePath(`/admin/users/${userId}`);
+  revalidatePath("/dashboard");
 }
 
 /** Super admin steps INTO a user's account to see exactly what they see. */

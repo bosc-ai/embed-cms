@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import { prisma } from "./db";
 import { getCurrentUser } from "./auth";
 import { can, isRole, type Capability, type Role } from "./roles";
+import {
+  isBillingCycle,
+  isPlanTier,
+  type BillingCycle,
+  type PlanTier,
+} from "./plans";
 
 /**
  * The acting user resolved to a workspace + role.
@@ -19,7 +25,16 @@ export type Account = {
   ownerId: string; // the workspace owner whose sites/posts are in scope
   role: Role; // this user's role within that workspace
   isMember: boolean; // true when acting inside someone else's workspace
+  plan: PlanTier; // the workspace owner's subscription tier
+  billingCycle: BillingCycle;
 };
+
+function normPlan(tier: string): PlanTier {
+  return isPlanTier(tier) ? tier : "basic";
+}
+function normCycle(cycle: string): BillingCycle {
+  return isBillingCycle(cycle) ? cycle : "monthly";
+}
 
 export const getAccount = cache(async (): Promise<Account | null> => {
   const user = await getCurrentUser();
@@ -27,23 +42,36 @@ export const getAccount = cache(async (): Promise<Account | null> => {
 
   const membership = await prisma.membership.findUnique({
     where: { userId: user.id },
-    select: { ownerId: true, role: true, status: true },
+    select: {
+      ownerId: true,
+      role: true,
+      status: true,
+      owner: { select: { plan: true, billingCycle: true } },
+    },
   });
+
+  const base = {
+    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+  };
 
   if (membership && membership.status === "active") {
     return {
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      ...base,
       ownerId: membership.ownerId,
       role: isRole(membership.role) ? membership.role : "developer",
       isMember: true,
+      plan: normPlan(membership.owner.plan),
+      billingCycle: normCycle(membership.owner.billingCycle),
     };
   }
 
   return {
-    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    ...base,
     ownerId: user.id,
     role: "owner",
     isMember: false,
+    plan: normPlan(user.plan),
+    billingCycle: normCycle(user.billingCycle),
   };
 });
 
