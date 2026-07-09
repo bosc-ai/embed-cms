@@ -359,13 +359,33 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
     const hasKey = html.includes(site.publicKey);
     
     if (hasScript && hasKey) {
+      await prisma.site.update({
+        where: { id: site.id },
+        data: { verified: true },
+      });
+      revalidatePath("/dashboard");
+      revalidatePath(`/dashboard/sites/${site.id}`);
       return { ok: true, message: `✅ Verified! EmbedCMS widget successfully detected on your website.` };
-    } else if (hasScript) {
-      return { ok: false, error: `EmbedCMS script detected, but we could not find your public key "${site.publicKey}". Please verify the snippet configuration.` };
     } else {
-      return { ok: false, error: `❌ Not detected. We couldn't find the EmbedCMS script snippet on "${targetUrl}".` };
+      await prisma.site.update({
+        where: { id: site.id },
+        data: { verified: false },
+      });
+      revalidatePath("/dashboard");
+      revalidatePath(`/dashboard/sites/${site.id}`);
+      if (hasScript) {
+        return { ok: false, error: `EmbedCMS script detected, but we could not find your public key "${site.publicKey}". Please verify the snippet configuration.` };
+      } else {
+        return { ok: false, error: `❌ Not detected. We couldn't find the EmbedCMS script snippet on "${targetUrl}".` };
+      }
     }
   } catch (err) {
+    await prisma.site.update({
+      where: { id: site.id },
+      data: { verified: false },
+    });
+    revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/sites/${site.id}`);
     const msg = err instanceof Error ? err.message : String(err);
     return { ok: false, error: `Failed to connect to "${targetUrl}" (${msg}).` };
   }

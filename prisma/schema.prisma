@@ -33,6 +33,7 @@ model Site {
   blogBaseUrl  String? // customer's public blog URL, e.g. https://site.com/blog — drives self-canonical + links
   webhookUrl   String? // Webhook URL for external deployments/notifications
   themeColor   String   @default("#4f46e5")
+  verified     Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   userId String

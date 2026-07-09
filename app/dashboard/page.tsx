@@ -58,6 +58,13 @@ export default async function DashboardPage() {
                   style={{ background: site.themeColor }}
                 />
                 <h3 className="font-semibold">{site.name}</h3>
+                <span className={`ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  site.verified 
+                    ? "bg-green-100 text-green-800" 
+                    : "bg-zinc-100 text-zinc-500"
+                }`}>
+                  {site.verified ? "🟢 Connected" : "⚪ Unverified"}
+                </span>
               </div>
               {site.domain && (
                 <p className="mt-1 text-sm text-zinc-500">{site.domain}</p>

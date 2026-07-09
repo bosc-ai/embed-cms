@@ -216,7 +216,26 @@ export default async function SitePage({
                       {post.updatedAt.toLocaleDateString()}
                     </p>
                   </div>
-                  {postBadge(post.status, post.publishedAt)}
+                  <div className="flex items-center gap-4">
+                    {post.status === "published" && (
+                      <a
+                        href={
+                          site.blogBaseUrl
+                            ? (site.blogBaseUrl.endsWith("/") ? `${site.blogBaseUrl}${post.slug}` : `${site.blogBaseUrl}/${post.slug}`)
+                            : site.domain
+                            ? `https://${site.domain}/${post.slug}`
+                            : `/sites/${site.publicKey}/blog/${post.slug}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-xs font-semibold text-brand hover:text-green-700 transition"
+                      >
+                        Preview live ↗
+                      </a>
+                    )}
+                    {postBadge(post.status, post.publishedAt)}
+                  </div>
                 </Link>
               </li>
             ))}
