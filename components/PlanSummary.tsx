@@ -15,6 +15,7 @@ export default function PlanSummary({
   postsUsed,
   teamUsed,
   isMember,
+  isPlatformAdmin,
 }: {
   plan: PlanTier;
   cycle: BillingCycle;
@@ -22,7 +23,26 @@ export default function PlanSummary({
   postsUsed: number;
   teamUsed: number;
   isMember: boolean;
+  isPlatformAdmin: boolean;
 }) {
+  // The platform owner has no plan limits — show an unlimited state.
+  if (isPlatformAdmin) {
+    return (
+      <section className="card card-pad flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white">
+            <CrownIcon size={18} weight="fill" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-zinc-800">Platform admin</p>
+            <p className="text-xs text-zinc-400">Unlimited access to every feature</p>
+          </div>
+        </div>
+        <span className="badge plan-admin">Unlimited</span>
+      </section>
+    );
+  }
+
   const def = PLANS[plan];
   const metrics = [
     { label: "Sites", used: sitesUsed, limit: def.limits.sites },

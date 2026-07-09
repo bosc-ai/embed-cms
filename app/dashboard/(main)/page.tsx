@@ -43,6 +43,7 @@ export default async function DashboardPage() {
         postsUsed={postsUsed}
         teamUsed={teamUsed}
         isMember={account.isMember}
+        isPlatformAdmin={account.isPlatformAdmin}
       />
 
       {/* Create site */}

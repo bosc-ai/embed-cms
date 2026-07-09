@@ -61,10 +61,11 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     name: "Basic",
     tagline: "Publish to one site and get going.",
     monthlyPrice: 12,
-    limits: { sites: 1, postsPerSite: 25, teamMembers: 0 },
+    // Solo creator: one site, a modest post cap, no teammates.
+    limits: { sites: 1, postsPerSite: 20, teamMembers: 0 },
     features: [
       "1 connected site",
-      "Up to 25 published posts",
+      "Up to 20 posts per site",
       "JavaScript widget embedding",
       "RSS feed & sitemap",
       "Community support",
@@ -76,13 +77,14 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     tagline: "For teams running content across sites.",
     monthlyPrice: 29,
     highlight: true,
-    limits: { sites: 5, postsPerSite: null, teamMembers: 3 },
+    // Small team: several sites, unlimited posts, a handful of collaborators.
+    limits: { sites: 5, postsPerSite: null, teamMembers: 5 },
     features: [
       "5 connected sites",
       "Unlimited posts",
       "Custom domain & reverse proxy",
       "Headless REST API & webhooks",
-      "Up to 3 team members",
+      "Up to 5 team members",
       "Remove EmbedCMS branding",
       "Email support",
     ],
@@ -92,6 +94,7 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     name: "Scale",
     tagline: "Unlimited everything for agencies.",
     monthlyPrice: 79,
+    // Agency: no ceilings anywhere.
     limits: { sites: null, postsPerSite: null, teamMembers: null },
     features: [
       "Unlimited sites",
@@ -132,9 +135,13 @@ export function limitText(n: number | null): string {
   return n === null ? "Unlimited" : String(n);
 }
 
-// Badge class per tier (uses the app's existing badge-* tokens).
+// Distinct badge color per tier: neutral slate → green → gold, an escalating
+// ramp. (Dedicated .plan-* classes are defined in globals.css.)
 export const PLAN_BADGE: Record<PlanTier, string> = {
-  basic: "badge-zinc",
-  pro: "badge-brand",
-  scale: "badge-sky",
+  basic: "plan-basic",
+  pro: "plan-pro",
+  scale: "plan-scale",
 };
+
+// Badge for the super-admin's own "unlimited" state.
+export const PLAN_BADGE_ADMIN = "plan-admin";

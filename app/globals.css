@@ -174,6 +174,24 @@ body {
     background: var(--brand-tint);
     color: var(--brand);
   }
+  /* Subscription tier badges — an escalating ramp: slate → green → gold, with a
+     solid brand fill for the super-admin's unlimited state. */
+  .plan-basic {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .plan-pro {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .plan-scale {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .plan-admin {
+    background: var(--brand);
+    color: #fff;
+  }
 
   /* Sidebar nav */
   .nav-item {

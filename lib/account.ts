@@ -27,6 +27,10 @@ export type Account = {
   isMember: boolean; // true when acting inside someone else's workspace
   plan: PlanTier; // the workspace owner's subscription tier
   billingCycle: BillingCycle;
+  // Platform owner (super admin). Everything is unlimited for them and every
+  // current/future gated feature should treat this as an unconditional pass —
+  // check `account.isPlatformAdmin` FIRST in any plan/feature gate you add.
+  isPlatformAdmin: boolean;
 };
 
 function normPlan(tier: string): PlanTier {
@@ -40,6 +44,10 @@ export const getAccount = cache(async (): Promise<Account | null> => {
   const user = await getCurrentUser();
   if (!user) return null;
 
+  // The super admin gets the top (unlimited) tier no matter what's stored, so
+  // nothing is ever gated from the platform owner — now or for future features.
+  const isPlatformAdmin = user.role === "superadmin";
+
   const membership = await prisma.membership.findUnique({
     where: { userId: user.id },
     select: {
@@ -52,6 +60,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
 
   const base = {
     user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    isPlatformAdmin,
   };
 
   if (membership && membership.status === "active") {
@@ -60,7 +69,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
       ownerId: membership.ownerId,
       role: isRole(membership.role) ? membership.role : "developer",
       isMember: true,
-      plan: normPlan(membership.owner.plan),
+      plan: isPlatformAdmin ? "scale" : normPlan(membership.owner.plan),
       billingCycle: normCycle(membership.owner.billingCycle),
     };
   }
@@ -70,7 +79,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
     ownerId: user.id,
     role: "owner",
     isMember: false,
-    plan: normPlan(user.plan),
+    plan: isPlatformAdmin ? "scale" : normPlan(user.plan),
     billingCycle: normCycle(user.billingCycle),
   };
 });
