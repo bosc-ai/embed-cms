@@ -1,0 +1,3 @@
+# The Publish project is a separate, self-contained app with its own build and
+# deployment. Keep it out of the EmbedCMS (root) Vercel build.
+publish

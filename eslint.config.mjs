@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Publish project is self-contained with its own toolchain.
+    "publish/**",
   ]),
 ]);
 
