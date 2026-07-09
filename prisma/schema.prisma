@@ -42,7 +42,7 @@ model Site {
 }
 
 model Post {
-  id         String  @id @default(cuid())
+  id              String  @id @default(cuid())
   title           String
   slug            String
   excerpt         String?
@@ -53,6 +53,10 @@ model Post {
   tags            String? // comma-separated tags
   metaTitle       String? // SEO <title> override
   metaDescription String? // SEO meta description override
+  cardColor       String  @default("green") // green | dark | blue | purple
+  subCategory     String  @default("Tutorial")
+  keywords        String  @default("")
+  faqs            String  @default("[]") // JSON string of FAQs array: [{q: string, a: string}]
 
   publishedAt DateTime?
   createdAt   DateTime  @default(now())

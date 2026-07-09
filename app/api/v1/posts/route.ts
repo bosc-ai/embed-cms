@@ -69,6 +69,10 @@ export async function GET(request: Request) {
         tags: true,
         publishedAt: true,
         content: true,
+        cardColor: true,
+        subCategory: true,
+        keywords: true,
+        faqs: true,
       },
     }),
   ]);
@@ -84,6 +88,10 @@ export async function GET(request: Request) {
     publishedAt: p.publishedAt,
     readingTime: readingTimeMinutes(p.content),
     author,
+    cardColor: p.cardColor,
+    subCategory: p.subCategory,
+    keywords: p.keywords,
+    faqs: JSON.parse(p.faqs || "[]"),
   }));
 
   return corsJson(

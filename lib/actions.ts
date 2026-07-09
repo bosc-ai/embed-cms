@@ -224,6 +224,10 @@ export async function savePostAction(
     metaTitle: String(formData.get("metaTitle") ?? "").trim() || null,
     metaDescription:
       String(formData.get("metaDescription") ?? "").trim() || null,
+    cardColor: String(formData.get("cardColor") ?? "green"),
+    subCategory: String(formData.get("subCategory") ?? "Tutorial").trim(),
+    keywords: String(formData.get("keywords") ?? "").trim(),
+    faqs: String(formData.get("faqs") ?? "[]"),
   };
 
   // Optional scheduled publish date (datetime-local). A future date means the

@@ -57,6 +57,10 @@ export async function GET(
         publishedAt: post.publishedAt,
         readingTime: readingTimeMinutes(post.content),
         author: site.user?.name || "Team",
+        cardColor: post.cardColor,
+        subCategory: post.subCategory,
+        keywords: post.keywords,
+        faqs: JSON.parse(post.faqs || "[]"),
         seo: {
           title: post.metaTitle || post.title,
           description: post.metaDescription || post.excerpt || "",
