@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -53,7 +54,11 @@ export async function destroySession() {
 
 export type Session = { userId: string; impersonatorId?: string };
 
-export async function getSession(): Promise<Session | null> {
+// All three are wrapped in React cache() so that the many components/actions
+// that resolve the current user within a single request (dashboard layout +
+// page + banner + guards) share ONE database round-trip instead of each
+// issuing its own — a big latency win when the DB is remote.
+export const getSession = cache(async (): Promise<Session | null> => {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (!token) return null;
@@ -65,9 +70,9 @@ export async function getSession(): Promise<Session | null> {
   } catch {
     return null;
   }
-}
+});
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async () => {
   const session = await getSession();
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
@@ -76,10 +81,10 @@ export async function getCurrentUser() {
   // admin impersonating the account (so they can inspect/repair it).
   if (user.status === "suspended" && !session.impersonatorId) return null;
   return user;
-}
+});
 
 /** The real super-admin behind an impersonated session, if any. */
-export async function getImpersonator() {
+export const getImpersonator = cache(async () => {
   const session = await getSession();
   if (!session?.impersonatorId) return null;
   const admin = await prisma.user.findUnique({
@@ -88,7 +93,7 @@ export async function getImpersonator() {
   });
   if (!admin || admin.role !== "superadmin") return null;
   return admin;
-}
+});
 
 /** Use in server components / actions that require auth. Redirects if absent. */
 export async function requireUser() {

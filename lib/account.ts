@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "./db";
 import { getCurrentUser } from "./auth";
@@ -20,7 +21,7 @@ export type Account = {
   isMember: boolean; // true when acting inside someone else's workspace
 };
 
-export async function getAccount(): Promise<Account | null> {
+export const getAccount = cache(async (): Promise<Account | null> => {
   const user = await getCurrentUser();
   if (!user) return null;
 
@@ -44,7 +45,7 @@ export async function getAccount(): Promise<Account | null> {
     role: "owner",
     isMember: false,
   };
-}
+});
 
 /** Require an authenticated account; redirect to /login otherwise. */
 export async function requireAccount(): Promise<Account> {
