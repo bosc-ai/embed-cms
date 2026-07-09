@@ -47,8 +47,6 @@ const TYPES = [
   { value: "resource", label: "Resource" },
 ];
 
-type DesiredStatus = "draft" | "scheduled" | "published";
-
 /* -------------------------------------------------------------------------- */
 /*  Icons                                                                      */
 /* -------------------------------------------------------------------------- */
@@ -237,12 +235,6 @@ function timeAgo(iso: string | null): string {
   return `${d} day${d === 1 ? "" : "s"} ago`;
 }
 
-function initialDesiredStatus(post?: PostData): DesiredStatus {
-  if (!post || post.status === "draft") return "draft";
-  if (post.publishedAt && new Date(post.publishedAt).getTime() > Date.now()) return "scheduled";
-  return "published";
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Component                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -276,7 +268,7 @@ export default function PostEditor({
   const [keywords, setKeywords] = useState(post?.keywords ?? "");
   const [author, setAuthor] = useState("");
   const [faqs, setFaqs] = useState<FaqEntry[]>(parseFaqs(post?.faqs ?? null));
-  const [desiredStatus, setDesiredStatus] = useState<DesiredStatus>(() => initialDesiredStatus(post));
+  const [todayStr] = useState(() => new Date().toISOString().slice(0, 10));
 
   /* ---- UI state ---- */
   const [uploading, setUploading] = useState(false);
@@ -316,7 +308,6 @@ export default function PostEditor({
     cardColor,
     subCategory,
     keywords,
-    desiredStatus,
     faqs: JSON.stringify(completedFaqs),
   };
   const [savedSnapshot, setSavedSnapshot] = useState(() => currentSnapshot);
@@ -390,7 +381,7 @@ export default function PostEditor({
     const intent = submitter?.value;
     const message =
       intent === "publish"
-        ? desiredStatus === "scheduled"
+        ? publishDate > todayStr
           ? `Schedule this post for ${publishDate || "the selected date"}?`
           : isPublished
             ? "Update the live post with these changes?"
@@ -536,19 +527,10 @@ export default function PostEditor({
     setFaqs((c) => c.map((f, idx) => (idx === i ? { ...f, [key]: val } : f)));
 
   /* ---- Derived button model ---- */
-  const scheduledSelected = desiredStatus === "scheduled";
-  const primaryIntent = desiredStatus === "draft" ? (isPublished ? "unpublish" : "save") : "publish";
-  const primaryLabel = pending
-    ? "Saving…"
-    : desiredStatus === "draft"
-      ? isPublished
-        ? "Unpublish"
-        : "Save draft"
-      : scheduledSelected
-        ? "Schedule"
-        : isPublished
-          ? "Update"
-          : "Publish";
+  // Publish is always one click away. A future publish date schedules the post.
+  const isFutureDate = Boolean(publishDate) && publishDate > todayStr;
+  const primaryLabel = pending ? "Publishing…" : isFutureDate ? "Schedule" : isPublished ? "Update" : "Publish";
+  const statusLabel = isPublished ? (isFutureDate ? "Scheduled" : "Published") : "Draft";
   const saveLabel = isDirty ? "Unsaved changes" : lastSavedAt ? `Saved ${timeAgo(lastSavedAt)}` : "All changes saved";
 
   /* ---- Shared class fragments ---- */
@@ -685,34 +667,9 @@ export default function PostEditor({
             />
           </div>
 
-          {/* Status */}
-          <div>
-            <h4 className={fieldLabel}>Status</h4>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(["draft", "scheduled", "published"] as DesiredStatus[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setDesiredStatus(s);
-                    if (s === "published") setPublishDate(new Date().toISOString().slice(0, 10));
-                  }}
-                  className={cx(
-                    "rounded-lg border px-2 py-2 text-xs font-semibold capitalize transition-colors",
-                    desiredStatus === s
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                      : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-700",
-                  )}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Publish date */}
           <div>
-            <h4 className={fieldLabel}>{scheduledSelected ? "Publish date (future)" : "Publish date"}</h4>
+            <h4 className={fieldLabel}>Publish date</h4>
             <input
               form={editorFormId}
               type="date"
@@ -721,8 +678,10 @@ export default function PostEditor({
               onChange={(e) => setPublishDate(e.target.value)}
               className={fieldInput}
             />
-            {scheduledSelected && (
-              <p className="mt-1.5 text-[11px] text-zinc-400">Goes live automatically when the date passes.</p>
+            {isFutureDate && (
+              <p className="mt-1.5 text-[11px] text-emerald-600">
+                Future date — clicking Publish will schedule it to go live automatically on this day.
+              </p>
             )}
           </div>
 
@@ -968,31 +927,26 @@ export default function PostEditor({
             <span className="hidden sm:inline">Preview</span>
           </button>
 
-          {desiredStatus !== "draft" && (
-            <button
-              type="submit"
-              form={editorFormId}
-              name="intent"
-              value="save"
-              disabled={pending}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
-            >
-              {isPublished ? "Save" : "Save draft"}
-            </button>
-          )}
+          <button
+            type="submit"
+            form={editorFormId}
+            name="intent"
+            value={isPublished ? "unpublish" : "save"}
+            disabled={pending}
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
+          >
+            {isPublished ? "Unpublish" : "Save draft"}
+          </button>
 
           <button
             type="submit"
             form={editorFormId}
             name="intent"
-            value={primaryIntent}
+            value="publish"
             disabled={pending}
-            className={cx(
-              "flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors disabled:opacity-60",
-              primaryIntent === "unpublish" ? "bg-zinc-700 hover:bg-zinc-800" : "bg-emerald-600 hover:bg-emerald-700",
-            )}
+            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
           >
-            {!pending && primaryIntent === "publish" && <Icon name="cloud" className="h-4 w-4" />}
+            {!pending && <Icon name="cloud" className="h-4 w-4" />}
             {primaryLabel}
           </button>
 
@@ -1226,7 +1180,7 @@ export default function PostEditor({
               <span className="hidden sm:inline">·</span>
               <span className="hidden tabular-nums sm:inline">{readingTime} min read</span>
               <span>·</span>
-              <span className="capitalize text-zinc-500">{desiredStatus}</span>
+              <span className="text-zinc-500">{statusLabel}</span>
             </div>
             <div className="flex items-center gap-1">
               <button
