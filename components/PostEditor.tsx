@@ -243,10 +243,12 @@ export default function PostEditor({
   siteId,
   post,
   liveBaseUrl,
+  hostedUrl,
 }: {
   siteId: string;
   post?: PostData;
   liveBaseUrl?: string;
+  hostedUrl?: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(savePostAction, {});
   const editorFormId = "editor-main-form";
@@ -319,6 +321,11 @@ export default function PostEditor({
   const previewLiveUrl = liveBaseUrl
     ? `${liveBaseUrl.replace(/\/+$/, "")}/${displaySlug || "untitled"}`
     : `/${displaySlug || "untitled"}`;
+  // The EmbedCMS-hosted URL always renders a published post, regardless of
+  // whether the customer's own site has been connected yet.
+  const hostedPostUrl = hostedUrl
+    ? `${hostedUrl.replace(/\/+$/, "")}/${displaySlug || "untitled"}`
+    : "";
 
   /* ---- Outline derived from markdown headings ---- */
   const outline = useMemo(() => {
@@ -809,8 +816,21 @@ export default function PostEditor({
               className={cx(fieldInput, "font-mono text-xs")}
             />
             <p className="mt-1.5 truncate text-[11px] text-zinc-400" title={previewLiveUrl}>
-              {previewLiveUrl}
+              Public URL (once your site is connected): {previewLiveUrl}
             </p>
+            {hostedPostUrl &&
+              (isPublished ? (
+                <a
+                  href={hostedPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700"
+                >
+                  View the published page ↗
+                </a>
+              ) : (
+                <span className="mt-1 block text-[11px] text-zinc-400">Publish to view the live page.</span>
+              ))}
           </div>
 
           {/* Card color */}
@@ -926,6 +946,18 @@ export default function PostEditor({
             <Icon name="eye" className="h-4 w-4" />
             <span className="hidden sm:inline">Preview</span>
           </button>
+
+          {isPublished && hostedPostUrl && (
+            <a
+              href={hostedPostUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open the live published page"
+              className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+            >
+              View live ↗
+            </a>
+          )}
 
           <button
             type="submit"

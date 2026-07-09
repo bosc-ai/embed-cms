@@ -19,16 +19,19 @@ export default async function EditPostPage({
   });
   if (!post) notFound();
 
+  const origin = await originFromHeaders();
   const liveBaseUrl = blogUrls({
     blogBaseUrl: post.site.blogBaseUrl,
     key: post.site.publicKey,
-    fallbackOrigin: await originFromHeaders(),
+    fallbackOrigin: origin,
   }).indexUrl;
+  const hostedUrl = `${origin}/sites/${post.site.publicKey}/blog`;
 
   return (
     <PostEditor
       siteId={siteId}
       liveBaseUrl={liveBaseUrl}
+      hostedUrl={hostedUrl}
       post={{
         id: post.id,
         title: post.title,
