@@ -1,12 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import {
-  PLANS,
-  PLAN_BADGE,
-  CYCLE_LABEL,
-  isPlanTier,
-  isBillingCycle,
-} from "@/lib/plans";
+import AdminPlanControl from "@/components/admin/AdminPlanControl";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
@@ -126,10 +120,6 @@ export default async function AdminPage() {
                 const isSelf = u.id === admin.id;
                 const isSuper = u.role === "superadmin";
                 const suspended = u.status === "suspended";
-                const tier = isPlanTier(u.plan) ? u.plan : "basic";
-                const cycle = isBillingCycle(u.billingCycle)
-                  ? u.billingCycle
-                  : "monthly";
                 return (
                   <tr key={u.id} className={suspended ? "bg-red-50/40" : ""}>
                     <td className="px-5 py-3">
@@ -152,14 +142,11 @@ export default async function AdminPage() {
                       {isSuper ? (
                         <span className="text-zinc-300">—</span>
                       ) : (
-                        <>
-                          <span className={`badge ${PLAN_BADGE[tier]}`}>
-                            {PLANS[tier].name}
-                          </span>
-                          <span className="mt-0.5 block text-[11px] text-zinc-400">
-                            {CYCLE_LABEL[cycle]}
-                          </span>
-                        </>
+                        <AdminPlanControl
+                          userId={u.id}
+                          plan={u.plan}
+                          billingCycle={u.billingCycle}
+                        />
                       )}
                     </td>
                     <td className="px-5 py-3">
