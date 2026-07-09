@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
-import { adminSetUserPlanAction } from "@/lib/actions";
+import { useState, useTransition } from "react";
+import { adminSetUserPlanValues } from "@/lib/actions";
 import {
   PLANS,
   PLAN_TIERS,
@@ -14,16 +13,6 @@ import {
   type PlanTier,
   type BillingCycle,
 } from "@/lib/plans";
-
-function SavingHint() {
-  const { pending } = useFormStatus();
-  if (!pending) return null;
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
-      <span className="spinner" /> Saving
-    </span>
-  );
-}
 
 export default function AdminPlanControl({
   userId,
@@ -38,20 +27,24 @@ export default function AdminPlanControl({
   const [cycle, setCycle] = useState<BillingCycle>(
     isBillingCycle(billingCycle) ? billingCycle : "monthly"
   );
-  const formRef = useRef<HTMLFormElement>(null);
+  const [isPending, startTransition] = useTransition();
+
+  // Update local state immediately (controlled selects + live limits) and
+  // persist in the background. No <form>, so nothing resets our state.
+  function save(nextTier: PlanTier, nextCycle: BillingCycle) {
+    setTier(nextTier);
+    setCycle(nextCycle);
+    startTransition(() => adminSetUserPlanValues(userId, nextTier, nextCycle));
+  }
+
   const limits = PLANS[tier].limits;
 
   return (
-    <form ref={formRef} action={adminSetUserPlanAction} className="space-y-1.5">
-      <input type="hidden" name="userId" value={userId} />
+    <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
         <select
-          name="plan"
           value={tier}
-          onChange={(e) => {
-            setTier(e.target.value as PlanTier);
-            formRef.current?.requestSubmit();
-          }}
+          onChange={(e) => save(e.target.value as PlanTier, cycle)}
           className="select w-auto py-1 pr-7 text-xs font-medium"
           aria-label="Plan tier"
         >
@@ -62,12 +55,8 @@ export default function AdminPlanControl({
           ))}
         </select>
         <select
-          name="billingCycle"
           value={cycle}
-          onChange={(e) => {
-            setCycle(e.target.value as BillingCycle);
-            formRef.current?.requestSubmit();
-          }}
+          onChange={(e) => save(tier, e.target.value as BillingCycle)}
           className="select w-auto py-1 pr-7 text-xs"
           aria-label="Billing cycle"
         >
@@ -83,8 +72,12 @@ export default function AdminPlanControl({
           {limitText(limits.sites)} sites · {limitText(limits.postsPerSite)} posts ·{" "}
           {limitText(limits.teamMembers)} team
         </span>
-        <SavingHint />
+        {isPending && (
+          <span className="inline-flex items-center gap-1 text-zinc-400">
+            <span className="spinner" /> Saving
+          </span>
+        )}
       </div>
-    </form>
+    </div>
   );
 }

@@ -433,6 +433,28 @@ export async function adminSetUserPlanAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+/**
+ * Values-based variant for the inline plan dropdowns in the admin table. Called
+ * directly (not via a <form>), so React 19's post-submit form reset can't fight
+ * the controlled selects. Leaves planExpiresAt untouched.
+ */
+export async function adminSetUserPlanValues(
+  userId: string,
+  planRaw: string,
+  cycleRaw: string
+) {
+  await requireSuperAdmin();
+  const plan = isPlanTier(planRaw) ? planRaw : "basic";
+  const billingCycle = isBillingCycle(cycleRaw) ? cycleRaw : "monthly";
+  await prisma.user.update({
+    where: { id: userId },
+    data: { plan, billingCycle },
+  });
+  revalidatePath("/admin");
+  revalidatePath(`/admin/users/${userId}`);
+  revalidatePath("/dashboard");
+}
+
 /** Super admin steps INTO a user's account to see exactly what they see. */
 export async function adminImpersonateAction(formData: FormData) {
   const admin = await requireSuperAdmin();
