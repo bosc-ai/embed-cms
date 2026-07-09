@@ -28,9 +28,20 @@ export default async function SitePage({
 
   const baseUrl = await getBaseUrl();
 
+  // Serialize Prisma Date objects to ISO strings to avoid client-component serialization errors
+  const serializedSite = {
+    ...site,
+    posts: site.posts.map((post) => ({
+      ...post,
+      publishedAt: post.publishedAt ? post.publishedAt.toISOString() : null,
+      createdAt: post.createdAt.toISOString(),
+      updatedAt: post.updatedAt.toISOString(),
+    })),
+  };
+
   return (
     <ContentStudioDashboard
-      site={site}
+      site={serializedSite as any}
       baseUrl={baseUrl}
       user={{
         name: user.name || user.email.split("@")[0],

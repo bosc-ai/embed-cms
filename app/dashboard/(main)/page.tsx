@@ -15,7 +15,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Your sites</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-800">Your sites</h1>
         <p className="mt-1 text-sm text-zinc-500">
           A site is one website you publish to. Connect it once, then publish from here.
         </p>
