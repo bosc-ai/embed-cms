@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { verifySiteConnectionAction } from "@/lib/actions";
 
 type Site = {
@@ -61,11 +62,17 @@ export default function SiteCard({ site }: { site: Site }) {
         <span className="h-3 w-3 rounded-full" style={{ background: site.themeColor }} />
         <h3 className="font-semibold">{site.name}</h3>
         <span
-          className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold ${
+          className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
             allDone ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
           }`}
         >
-          {allDone ? "✓ Ready" : `Setup ${doneCount}/${steps.length}`}
+          {allDone ? (
+            <>
+              <CheckCircleIcon size={12} weight="fill" /> Ready
+            </>
+          ) : (
+            `Setup ${doneCount}/${steps.length}`
+          )}
         </span>
       </div>
 

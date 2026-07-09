@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  SquaresFourIcon,
+  UsersThreeIcon,
+  LifebuoyIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
@@ -46,7 +52,7 @@ export default function Sidebar({
           href="/dashboard"
           className={`nav-item ${onDashboardHome ? "nav-item-active" : ""}`}
         >
-          <span aria-hidden>🗂️</span> All sites
+          <SquaresFourIcon size={18} className="shrink-0" /> All sites
         </Link>
 
         {canViewTeam && (
@@ -54,7 +60,7 @@ export default function Sidebar({
             href="/dashboard/team"
             className={`nav-item ${pathname.startsWith("/dashboard/team") ? "nav-item-active" : ""}`}
           >
-            <span aria-hidden>👥</span> Team
+            <UsersThreeIcon size={18} className="shrink-0" /> Team
           </Link>
         )}
 
@@ -62,7 +68,7 @@ export default function Sidebar({
           href="/dashboard/support"
           className={`nav-item ${pathname.startsWith("/dashboard/support") ? "nav-item-active" : ""}`}
         >
-          <span aria-hidden>💬</span> Help &amp; support
+          <LifebuoyIcon size={18} className="shrink-0" /> Help &amp; support
         </Link>
 
         {sites.length > 0 && (
@@ -95,7 +101,7 @@ export default function Sidebar({
               href="/admin"
               className={`nav-item ${pathname.startsWith("/admin") ? "nav-item-active" : ""}`}
             >
-              <span aria-hidden>🛡️</span> Super admin
+              <ShieldCheckIcon size={18} className="shrink-0" /> Super admin
             </Link>
           </div>
         )}

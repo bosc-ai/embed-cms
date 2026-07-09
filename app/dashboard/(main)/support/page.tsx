@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import SupportForm from "@/components/support/SupportForm";
@@ -55,8 +56,12 @@ export default async function SupportPage() {
           </p>
         ) : (
           <div className="space-y-3">
-            {requests.map((r) => (
-              <article key={r.id} className="card card-pad space-y-3">
+            {requests.map((r, i) => (
+              <article
+                key={r.id}
+                className="reveal card card-pad space-y-3"
+                style={{ "--i": i } as CSSProperties}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-semibold text-zinc-800">{r.subject}</h3>

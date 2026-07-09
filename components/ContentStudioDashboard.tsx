@@ -7,6 +7,7 @@ import SubmitButton from "@/components/SubmitButton";
 import ConfirmButton from "@/components/ConfirmButton";
 import SiteConnectionVerifier from "@/components/SiteConnectionVerifier";
 import SiteBrandingFields from "@/components/SiteBrandingFields";
+import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */
@@ -1120,8 +1121,9 @@ export default function ContentStudioDashboard({
             {view === "dashboard" && (
               <div className="fade-in space-y-6">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
-                    Welcome back, {authorName} <span aria-hidden>👋</span>
+                  <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">
+                    Welcome back, {authorName}
+                    <HandWavingIcon size={22} weight="duotone" className="text-brand" />
                   </h1>
                   <p className="mt-1 text-sm text-zinc-500">Here&apos;s what&apos;s happening with {site.name} today.</p>
                 </div>

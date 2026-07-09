@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -14,23 +15,36 @@ function Stat({
   value,
   href,
   accent,
+  i = 0,
 }: {
   label: string;
   value: number;
   href?: string;
   accent?: boolean;
+  i?: number;
 }) {
   const body = (
     <div
-      className={`card card-pad transition ${href ? "hover:border-brand/40 hover:shadow-sm" : ""}`}
+      className="reveal card card-pad transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.18)]"
+      style={{ "--i": i } as CSSProperties}
     >
-      <p className={`text-3xl font-bold tracking-tight ${accent && value > 0 ? "text-amber-600" : ""}`}>
+      <p
+        className={`font-mono text-3xl font-bold tracking-tight tabular-nums ${
+          accent && value > 0 ? "text-amber-600" : "text-zinc-900"
+        }`}
+      >
         {value}
       </p>
       <p className="mt-1 text-sm text-zinc-500">{label}</p>
     </div>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? (
+    <Link href={href} className="block">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
 }
 
 export default async function AdminPage() {
@@ -76,12 +90,12 @@ export default async function AdminPage() {
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Users" value={userCount} />
-        <Stat label="Sites" value={siteCount} />
-        <Stat label="Posts" value={postCount} />
-        <Stat label="Published" value={publishedCount} />
-        <Stat label="Suspended" value={suspendedCount} accent />
-        <Stat label="Open tickets" value={openTickets} href="/admin/support" accent />
+        <Stat label="Users" value={userCount} i={0} />
+        <Stat label="Sites" value={siteCount} i={1} />
+        <Stat label="Posts" value={postCount} i={2} />
+        <Stat label="Published" value={publishedCount} i={3} />
+        <Stat label="Suspended" value={suspendedCount} accent i={4} />
+        <Stat label="Open tickets" value={openTickets} href="/admin/support" accent i={5} />
       </div>
 
       {/* Users */}

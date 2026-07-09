@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
+import { ShieldCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
 import AdminNav from "@/components/admin/AdminNav";
@@ -23,7 +24,9 @@ export default async function AdminLayout({
                 Embed<span className="text-brand">CMS</span>
               </span>
             </span>
-            <span className="badge badge-zinc">🛡️ Super admin</span>
+            <span className="badge badge-zinc inline-flex items-center gap-1">
+              <ShieldCheckIcon size={13} weight="fill" /> Super admin
+            </span>
           </div>
           <div className="flex items-center gap-3 text-sm">
             <Link href="/dashboard" className="btn btn-ghost btn-sm">

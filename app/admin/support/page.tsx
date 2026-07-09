@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
@@ -36,9 +38,9 @@ type Req = {
   user: { email: string; name: string | null };
 };
 
-function Ticket({ r }: { r: Req }) {
+function Ticket({ r, i = 0 }: { r: Req; i?: number }) {
   return (
-    <article className="card card-pad space-y-4">
+    <article className="reveal card card-pad space-y-4" style={{ "--i": i } as CSSProperties}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold text-zinc-800">{r.subject}</h3>
@@ -125,13 +127,14 @@ export default async function AdminSupportPage() {
           Needs attention ({active.length})
         </h2>
         {active.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--border)] p-10 text-center text-sm text-zinc-500">
-            Inbox zero. Nothing waiting on you. 🎉
-          </p>
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[var(--border)] p-12 text-center">
+            <CheckCircleIcon size={28} weight="duotone" className="text-brand" />
+            <p className="text-sm text-zinc-500">Inbox zero. Nothing waiting on you.</p>
+          </div>
         ) : (
           <div className="space-y-4">
-            {active.map((r) => (
-              <Ticket key={r.id} r={r} />
+            {active.map((r, i) => (
+              <Ticket key={r.id} r={r} i={i} />
             ))}
           </div>
         )}
@@ -143,8 +146,8 @@ export default async function AdminSupportPage() {
             Resolved ({resolved.length})
           </h2>
           <div className="space-y-4">
-            {resolved.map((r) => (
-              <Ticket key={r.id} r={r} />
+            {resolved.map((r, i) => (
+              <Ticket key={r.id} r={r} i={i} />
             ))}
           </div>
         </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getValidInvite } from "@/lib/invites";
@@ -52,8 +53,8 @@ export default async function InvitePage({
           </>
         ) : (
           <>
-            <span className="grid mx-auto h-12 w-12 place-items-center rounded-full bg-brand/10 text-2xl">
-              👋
+            <span className="grid mx-auto h-12 w-12 place-items-center rounded-full bg-brand/10 text-brand">
+              <HandWavingIcon size={24} weight="duotone" />
             </span>
             <h1 className="mt-4 text-xl font-bold">
               Join {workspaceName}&apos;s workspace

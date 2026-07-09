@@ -1,6 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import {
+  MagnifyingGlassIcon,
+  WrenchIcon,
+  LightbulbIcon,
+  QuestionIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import { verifySiteConnectionAction } from "@/lib/actions";
 
 type VerifyResult = {
@@ -101,7 +107,9 @@ export default async function BlogPage() {
       {/* Verification Card */}
       <div className="card card-pad space-y-5">
         <div>
-          <h3 className="font-semibold text-zinc-900">🔍 Verify Site Connection</h3>
+          <h3 className="flex items-center gap-2 font-semibold text-zinc-900">
+            <MagnifyingGlassIcon size={18} className="text-brand" /> Verify Site Connection
+          </h3>
           <p className="mt-1 text-xs text-zinc-500">
             Enter the website address where your blog is running to verify connectivity.
           </p>
@@ -152,7 +160,9 @@ export default async function BlogPage() {
 
       {/* Integration Guide Card */}
       <div className="card card-pad space-y-4">
-        <h3 className="font-semibold text-zinc-900">🛠️ Integration Setup Guide</h3>
+        <h3 className="flex items-center gap-2 font-semibold text-zinc-900">
+          <WrenchIcon size={18} className="text-brand" /> Integration Setup Guide
+        </h3>
         <p className="text-xs text-zinc-500">
           Choose the connection method that best fits your website development stack:
         </p>
@@ -171,8 +181,9 @@ export default async function BlogPage() {
               <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 text-[10px] font-mono text-zinc-300 leading-relaxed">
                 <code>{nextJsRouteExample}</code>
               </pre>
-              <p className="text-[10px] text-zinc-500">
-                💡 Tip: Copy the pre-built SSR dynamic routes from your <strong>Headless API</strong> documentation tab!
+              <p className="flex items-start gap-1.5 text-[10px] text-zinc-500">
+                <LightbulbIcon size={13} weight="fill" className="mt-px shrink-0 text-amber-500" />
+                <span>Tip: Copy the pre-built SSR dynamic routes from your <strong>Headless API</strong> documentation tab!</span>
               </p>
             </div>
           </details>
@@ -210,7 +221,9 @@ export default async function BlogPage() {
 
       {/* Troubleshooting FAQs */}
       <div className="card card-pad space-y-4">
-        <h3 className="font-semibold text-zinc-900 font-sans">❓ Troubleshooting FAQs</h3>
+        <h3 className="flex items-center gap-2 font-semibold text-zinc-900 font-sans">
+          <QuestionIcon size={18} className="text-brand" /> Troubleshooting FAQs
+        </h3>
         
         <div className="divide-y divide-zinc-100 text-xs">
           <details className="py-3 cursor-pointer group outline-none">

@@ -1,3 +1,4 @@
+import { EyeIcon } from "@phosphor-icons/react/dist/ssr";
 import { getImpersonator, getCurrentUser } from "@/lib/auth";
 import { stopImpersonationAction } from "@/lib/actions";
 import SubmitButton from "@/components/SubmitButton";
@@ -15,7 +16,7 @@ export default async function ImpersonationBanner() {
     <div className="sticky top-0 z-40 border-b border-amber-300 bg-amber-100 text-amber-900">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
         <span className="flex items-center gap-2">
-          <span aria-hidden>👁️</span>
+          <EyeIcon size={16} weight="bold" className="shrink-0" />
           <span>
             Viewing{" "}
             <strong>{target?.email ?? "this account"}</strong> as super admin

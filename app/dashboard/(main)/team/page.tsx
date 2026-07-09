@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { requireCapability, accountCan } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import { originFromHeaders } from "@/lib/reqUrl";
@@ -92,13 +93,14 @@ export default async function TeamPage() {
             Pending invitations
           </h2>
           <div className="card divide-y divide-[var(--border)]">
-            {invites.map((inv) => {
+            {invites.map((inv, i) => {
               const link = `${origin}/invite/${inv.token}`;
               const role = isRole(inv.role) ? inv.role : "developer";
               return (
                 <div
                   key={inv.id}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="reveal flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  style={{ "--i": i } as CSSProperties}
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium text-zinc-800">{inv.email}</p>
@@ -155,14 +157,15 @@ export default async function TeamPage() {
           </div>
 
           {/* Member rows */}
-          {memberships.map((m) => {
+          {memberships.map((m, i) => {
             const role = isRole(m.role) ? m.role : "developer";
             const isSelf = m.member.id === account.user.id;
             const suspended = m.status === "suspended";
             return (
               <div
                 key={m.id}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="reveal flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                style={{ "--i": i + 1 } as CSSProperties}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar name={m.member.name} email={m.member.email} />

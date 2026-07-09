@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { ImageSquareIcon } from "@phosphor-icons/react/dist/ssr";
 
 const PRESETS = [
   "#22a45d", // brand green
@@ -96,9 +97,7 @@ export default function SiteBrandingFields({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logo} alt="Site logo" className="h-full w-full object-contain p-1.5" />
             ) : (
-              <span className="text-2xl" aria-hidden>
-                🖼️
-              </span>
+              <ImageSquareIcon size={26} className="text-zinc-300" />
             )}
           </span>
           <div className="flex flex-col gap-2">

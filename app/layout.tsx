@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import ConfirmProvider from "@/components/confirm/ConfirmProvider";
 
@@ -16,7 +18,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased"
+      className={`h-full antialiased ${GeistSans.variable} ${GeistMono.variable}`}
       // Browser extensions (Grammarly, Scribe, etc.) inject attributes onto
       // <html> before React hydrates; suppress the benign attribute mismatch.
       suppressHydrationWarning
