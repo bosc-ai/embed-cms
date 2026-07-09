@@ -61,20 +61,16 @@ export default function ContentStudioDashboard({
   const [activeMenu, setActiveMenu] = useState<"posts" | "drafts" | "media" | "settings">("posts");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const posts = site.posts || [];
   const publishedCount = posts.filter((p) => p.status === "published").length;
   const draftCount = posts.filter((p) => p.status === "draft").length;
 
-  // Filter posts based on sidebar menu selection, top category tabs, and search query
   const filteredPosts = posts.filter((post) => {
-    // Menu filter
     if (activeMenu === "drafts" && post.status !== "draft") return false;
-    
-    // Tab category filter
     if (activeTab !== "all" && post.type !== activeTab) return false;
 
-    // Search query filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
@@ -86,7 +82,6 @@ export default function ContentStudioDashboard({
     return true;
   });
 
-  // Calculate stats count per tab
   const getTabCount = (tab: string) => {
     if (tab === "all") return posts.length;
     return posts.filter((p) => p.type === tab).length;
@@ -101,117 +96,157 @@ export default function ContentStudioDashboard({
     });
   };
 
-  return (
-    <div className="flex min-h-screen bg-[#F8FAFC] -mx-6 -my-8 font-sans">
-      {/* 1. SIDEBAR (Premium Dark Sidebar matching screenshot) */}
-      <aside className="w-64 bg-[#0F172A] text-slate-300 flex flex-col justify-between border-r border-slate-800 shrink-0">
-        <div>
-          {/* Brand Logo Header */}
-          <div className="px-6 py-5 border-b border-slate-800 flex items-center gap-2">
+  const sidebarContent = (
+    <div className="h-full bg-[#0F172A] text-slate-300 flex flex-col justify-between border-r border-slate-800">
+      <div>
+        {/* Brand Logo Header */}
+        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
             <div className="h-7 w-7 rounded bg-emerald-500 flex items-center justify-center text-white font-extrabold text-sm">
               E
             </div>
             <span className="font-bold text-slate-100 text-base tracking-tight">Content Studio</span>
           </div>
-
-          {/* Navigation Menu */}
-          <nav className="p-4 space-y-1">
-            <button
-              onClick={() => { setActiveMenu("posts"); setActiveTab("all"); }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition ${
-                activeMenu === "posts"
-                  ? "bg-slate-800 text-emerald-400"
-                  : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span>📄</span>
-                <span>Posts</span>
-              </div>
-              <span className="bg-[#1E293B] text-slate-400 text-xs px-2 py-0.5 rounded-full font-bold">
-                {posts.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => { setActiveMenu("drafts"); setActiveTab("all"); }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition ${
-                activeMenu === "drafts"
-                  ? "bg-slate-800 text-emerald-400"
-                  : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span>✏️</span>
-                <span>Drafts</span>
-              </div>
-              <span className="bg-[#1E293B] text-slate-400 text-xs px-2 py-0.5 rounded-full font-bold">
-                {draftCount}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveMenu("media")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition ${
-                activeMenu === "media"
-                  ? "bg-slate-800 text-emerald-400"
-                  : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <span>🖼️</span>
-              <span>Media</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMenu("settings")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition ${
-                activeMenu === "settings"
-                  ? "bg-slate-800 text-emerald-400"
-                  : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <span>⚙️</span>
-              <span>Settings</span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Profile Footer */}
-        <div className="p-4 border-t border-slate-800 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-200 truncate">{user.name || "sagar"}</p>
-            <p className="text-[10px] text-slate-500 truncate">{user.email}</p>
-          </div>
-          <Link
-            href="/logout"
-            className="text-xs font-semibold text-slate-400 hover:text-slate-200 p-1.5 hover:bg-slate-800 rounded transition shrink-0"
-            title="Log out"
+          {/* Close button on mobile */}
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition outline-none"
           >
-            ↪
-          </Link>
+            ✕
+          </button>
         </div>
+
+        {/* Navigation Menu */}
+        <nav className="p-4 space-y-1">
+          <button
+            onClick={() => { setActiveMenu("posts"); setActiveTab("all"); setSidebarOpen(false); }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition outline-none ${
+              activeMenu === "posts"
+                ? "bg-slate-800 text-emerald-400"
+                : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>📄</span>
+              <span>Posts</span>
+            </div>
+            <span className="bg-[#1E293B] text-slate-400 text-xs px-2 py-0.5 rounded-full font-bold">
+              {posts.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => { setActiveMenu("drafts"); setActiveTab("all"); setSidebarOpen(false); }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition outline-none ${
+              activeMenu === "drafts"
+                ? "bg-slate-800 text-emerald-400"
+                : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>✏️</span>
+              <span>Drafts</span>
+            </div>
+            <span className="bg-[#1E293B] text-slate-400 text-xs px-2 py-0.5 rounded-full font-bold">
+              {draftCount}
+            </span>
+          </button>
+
+          <button
+            onClick={() => { setActiveMenu("media"); setSidebarOpen(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition outline-none ${
+              activeMenu === "media"
+                ? "bg-slate-800 text-emerald-400"
+                : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <span>🖼️</span>
+            <span>Media</span>
+          </button>
+
+          <button
+            onClick={() => { setActiveMenu("settings"); setSidebarOpen(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition outline-none ${
+              activeMenu === "settings"
+                ? "bg-slate-800 text-emerald-400"
+                : "hover:bg-slate-800/50 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <span>⚙️</span>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      {/* Profile Footer */}
+      <div className="p-4 border-t border-slate-800 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-200 truncate">{user.name || "sagar"}</p>
+          <p className="text-[10px] text-slate-500 truncate">{user.email}</p>
+        </div>
+        <Link
+          href="/logout"
+          className="text-xs font-semibold text-slate-400 hover:text-slate-200 p-1.5 hover:bg-slate-800 rounded transition shrink-0"
+          title="Log out"
+        >
+          ↪
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC] font-sans">
+      
+      {/* 1. DESKTOP SIDEBAR (Visible on lg screens) */}
+      <aside className="hidden lg:block w-64 shrink-0 h-full">
+        {sidebarContent}
       </aside>
 
-      {/* 2. MAIN PANEL */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      {/* 2. MOBILE DRAWER SIDEBAR (Toggled via menu button) */}
+      {sidebarOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          {/* Dark Backdrop */}
+          <div 
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200"
+          />
+          {/* Sidebar Panel Drawer */}
+          <div className="relative w-64 max-w-xs h-full bg-[#0F172A] transform transition-transform duration-200 ease-out z-10">
+            {sidebarContent}
+          </div>
+        </div>
+      )}
+
+      {/* 3. MAIN WORKSPACE AREA */}
+      <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header Bar */}
-        <header className="h-16 border-b border-zinc-200 bg-white px-8 flex items-center justify-between shrink-0">
-          {/* Search bar */}
-          <div className="relative w-80">
-            <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">🔍</span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search posts..."
-              className="w-full text-xs pl-9 pr-4 py-2 border border-zinc-200 rounded-lg outline-none bg-zinc-50 focus:bg-white focus:border-emerald-500 transition"
-            />
+        <header className="h-16 border-b border-zinc-200 bg-white px-4 sm:px-8 flex items-center justify-between shrink-0">
+          
+          {/* Left panel: Hamburger menu button + Search bar */}
+          <div className="flex items-center gap-3 w-full max-w-sm">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition outline-none"
+              title="Open menu"
+            >
+              ☰
+            </button>
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">🔍</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search posts..."
+                className="w-full text-xs pl-9 pr-4 py-2 border border-zinc-200 rounded-lg outline-none bg-zinc-50 focus:bg-white focus:border-emerald-500 transition"
+              />
+            </div>
           </div>
 
-          {/* Site and New Post Actions */}
+          {/* Right panel: Status indicator + New post trigger */}
           <div className="flex items-center gap-3">
-            {/* Site status */}
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            <span className={`hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
               site.verified
                 ? "bg-emerald-100 text-emerald-800"
                 : "bg-amber-100 text-amber-800"
@@ -223,18 +258,19 @@ export default function ContentStudioDashboard({
               href={`/dashboard/sites/${site.id}/posts/new`}
               className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5"
             >
-              <span>+</span> New post
+              <span>+</span> <span className="hidden sm:inline">New post</span><span className="sm:hidden">Post</span>
             </Link>
           </div>
         </header>
 
-        {/* Content Container */}
-        <div className="p-8 space-y-6">
-          {/* Render Posts View */}
+        {/* Workspace scrollable viewport */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
+          
+          {/* Posts list panel */}
           {activeMenu === "posts" && (
             <>
-              {/* Statistics Grid */}
-              <div className="grid gap-4 grid-cols-4">
+              {/* Statistics Grid: fully responsive */}
+              <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
                 {/* Total posts */}
                 <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-sm flex items-center justify-between relative overflow-hidden">
                   <div className="space-y-1">
@@ -244,7 +280,6 @@ export default function ContentStudioDashboard({
                       ▼ 100% <span className="text-zinc-400 font-normal">vs last month</span>
                     </p>
                   </div>
-                  {/* Micro sparkline chart */}
                   <svg className="w-16 h-10 text-emerald-500 flex-shrink-0" viewBox="0 0 100 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <path d="M0,35 Q20,38 40,30 T80,10 T100,5" />
                   </svg>
@@ -259,7 +294,6 @@ export default function ContentStudioDashboard({
                       ▼ 100% <span className="text-zinc-400 font-normal">vs last month</span>
                     </p>
                   </div>
-                  {/* Micro sparkline chart */}
                   <svg className="w-16 h-10 text-blue-500 flex-shrink-0" viewBox="0 0 100 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <path d="M0,38 Q20,38 40,35 T80,25 T100,10" />
                   </svg>
@@ -274,7 +308,6 @@ export default function ContentStudioDashboard({
                       ▼ 100% <span className="text-zinc-400 font-normal">vs last month</span>
                     </p>
                   </div>
-                  {/* Micro sparkline chart */}
                   <svg className="w-16 h-10 text-amber-500 flex-shrink-0" viewBox="0 0 100 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <path d="M0,35 Q20,32 40,38 T80,30 T100,20" />
                   </svg>
@@ -289,15 +322,14 @@ export default function ContentStudioDashboard({
                       ▼ 100% <span className="text-zinc-400 font-normal">vs last month</span>
                     </p>
                   </div>
-                  {/* Micro sparkline chart */}
                   <svg className="w-16 h-10 text-purple-500 flex-shrink-0" viewBox="0 0 100 40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <path d="M0,35 Q20,35 40,30 T80,20 T100,32" />
                   </svg>
                 </div>
               </div>
 
-              {/* Tabs Filter Bar (Blog, Articles, Case Studies, Help Center, Resources) */}
-              <div className="flex border-b border-zinc-200 gap-1 mt-4">
+              {/* Filter Tabs scrollbar row */}
+              <div className="flex border-b border-zinc-200 gap-1 mt-4 overflow-x-auto scrollbar-none">
                 {[
                   { id: "all", label: "All" },
                   { id: "blog", label: "Blog" },
@@ -312,7 +344,7 @@ export default function ContentStudioDashboard({
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`px-4 py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition outline-none ${
+                      className={`px-4 py-3 text-xs font-bold border-b-2 flex items-center gap-2 transition outline-none shrink-0 ${
                         isSelected
                           ? "border-emerald-600 text-zinc-800"
                           : "border-transparent text-zinc-400 hover:text-zinc-600"
@@ -329,110 +361,103 @@ export default function ContentStudioDashboard({
                 })}
               </div>
 
-              {/* Posts Listing Table */}
+              {/* Table wrapper scrollable for responsive sizing */}
               <div className="bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
-                {filteredPosts.length === 0 ? (
-                  <div className="p-16 text-center">
-                    <p className="text-sm text-zinc-400">No posts found matching the filter.</p>
-                  </div>
-                ) : (
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-zinc-50 text-zinc-400 uppercase tracking-wider text-[10px] border-b border-zinc-100 font-bold">
-                        <th className="px-6 py-4">Post</th>
-                        <th className="px-6 py-4">Category</th>
-                        <th className="px-6 py-4">Status</th>
-                        <th className="px-6 py-4">Updated</th>
-                        <th className="px-6 py-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                      {filteredPosts.map((post) => {
-                        const catLabel = CATEGORIES_MOCK[post.type] || post.type;
-                        const isPub = post.status === "published";
-                        return (
-                          <tr key={post.id} className="hover:bg-zinc-50/80 transition">
-                            {/* Column 1: Title and details */}
-                            <td className="px-6 py-4">
-                              <Link
-                                href={`/dashboard/sites/${site.id}/posts/${post.id}`}
-                                className="font-bold text-zinc-800 text-[13px] hover:text-emerald-600 block transition"
-                              >
-                                {post.title}
-                              </Link>
-                              <div className="text-[10px] text-zinc-400 mt-1 flex items-center gap-1.5">
-                                <span className="capitalize">{post.type}</span>
-                                <span>•</span>
-                                <span>{fmtDate(post.publishedAt) || "Recently"}</span>
-                              </div>
-                            </td>
-
-                            {/* Column 2: Category Badge */}
-                            <td className="px-6 py-4">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                post.type === "blog"
-                                  ? "bg-green-50 text-green-700"
-                                  : post.type === "article"
-                                  ? "bg-blue-50 text-blue-700"
-                                  : post.type === "case-study"
-                                  ? "bg-purple-50 text-purple-700"
-                                  : "bg-amber-50 text-amber-700"
-                              }`}>
-                                {catLabel}
-                              </span>
-                            </td>
-
-                            {/* Column 3: Status badge */}
-                            <td className="px-6 py-4">
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                isPub ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
-                              }`}>
-                                <span className={`h-1.5 w-1.5 rounded-full ${isPub ? "bg-emerald-600" : "bg-amber-500"}`} />
-                                {isPub ? "Published" : "Draft"}
-                              </span>
-                            </td>
-
-                            {/* Column 4: Updated time */}
-                            <td className="px-6 py-4 text-zinc-500 font-medium">
-                              {fmtDate(post.updatedAt)}
-                            </td>
-
-                            {/* Column 5: Preview/edit links */}
-                            <td className="px-6 py-4 text-right space-x-2">
-                              {isPub && (
-                                <a
-                                  href={
-                                    site.blogBaseUrl
-                                      ? (site.blogBaseUrl.endsWith("/") ? `${site.blogBaseUrl}${post.slug}` : `${site.blogBaseUrl}/${post.slug}`)
-                                      : `/sites/${site.publicKey}/blog/${post.slug}`
-                                  }
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-emerald-600 hover:text-emerald-700 font-semibold"
+                <div className="overflow-x-auto w-full">
+                  {filteredPosts.length === 0 ? (
+                    <div className="p-16 text-center">
+                      <p className="text-sm text-zinc-400">No posts found matching the filter.</p>
+                    </div>
+                  ) : (
+                    <table className="w-full text-left border-collapse text-xs min-w-[640px]">
+                      <thead>
+                        <tr className="bg-zinc-50 text-zinc-400 uppercase tracking-wider text-[10px] border-b border-zinc-100 font-bold">
+                          <th className="px-6 py-4">Post</th>
+                          <th className="px-6 py-4">Category</th>
+                          <th className="px-6 py-4">Status</th>
+                          <th className="px-6 py-4">Updated</th>
+                          <th className="px-6 py-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100">
+                        {filteredPosts.map((post) => {
+                          const catLabel = CATEGORIES_MOCK[post.type] || post.type;
+                          const isPub = post.status === "published";
+                          return (
+                            <tr key={post.id} className="hover:bg-zinc-50/80 transition">
+                              <td className="px-6 py-4">
+                                <Link
+                                  href={`/dashboard/sites/${site.id}/posts/${post.id}`}
+                                  className="font-bold text-zinc-800 text-[13px] hover:text-emerald-600 block transition"
                                 >
-                                  Preview ↗
-                                </a>
-                              )}
-                              <Link
-                                href={`/dashboard/sites/${site.id}/posts/${post.id}`}
-                                className="text-zinc-400 hover:text-zinc-600 font-bold"
-                              >
-                                Edit
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
+                                  {post.title}
+                                </Link>
+                                <div className="text-[10px] text-zinc-400 mt-1 flex items-center gap-1.5">
+                                  <span className="capitalize">{post.type}</span>
+                                  <span>•</span>
+                                  <span>{fmtDate(post.publishedAt) || "Recently"}</span>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                  post.type === "blog"
+                                    ? "bg-green-50 text-green-700"
+                                    : post.type === "article"
+                                    ? "bg-blue-50 text-blue-700"
+                                    : post.type === "case-study"
+                                    ? "bg-purple-50 text-purple-700"
+                                    : "bg-amber-50 text-amber-700"
+                                }`}>
+                                  {catLabel}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4">
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                  isPub ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
+                                }`}>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${isPub ? "bg-emerald-600" : "bg-amber-500"}`} />
+                                  {isPub ? "Published" : "Draft"}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-zinc-500 font-medium">
+                                {fmtDate(post.updatedAt)}
+                              </td>
+                              <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                                {isPub && (
+                                  <a
+                                    href={
+                                      site.blogBaseUrl
+                                        ? (site.blogBaseUrl.endsWith("/") ? `${site.blogBaseUrl}${post.slug}` : `${site.blogBaseUrl}/${post.slug}`)
+                                        : `/sites/${site.publicKey}/blog/${post.slug}`
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-emerald-600 hover:text-emerald-700 font-semibold"
+                                  >
+                                    Preview ↗
+                                  </a>
+                                )}
+                                <Link
+                                  href={`/dashboard/sites/${site.id}/posts/${post.id}`}
+                                  className="text-zinc-400 hover:text-zinc-600 font-bold"
+                                >
+                                  Edit
+                                </Link>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
               </div>
             </>
           )}
 
-          {/* Render Drafts View */}
+          {/* Drafts tab panel */}
           {activeMenu === "drafts" && (
-            <div className="bg-white border border-zinc-200 rounded-xl p-8 shadow-sm">
+            <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 shadow-sm">
               <h2 className="font-bold text-zinc-800 text-base mb-4">Draft Posts ({draftCount})</h2>
               {filteredPosts.length === 0 ? (
                 <p className="text-zinc-500 text-xs">No draft posts currently.</p>
@@ -456,25 +481,24 @@ export default function ContentStudioDashboard({
             </div>
           )}
 
-          {/* Render Media View */}
+          {/* Media studio panel */}
           {activeMenu === "media" && (
-            <div className="bg-white border border-zinc-200 rounded-xl p-8 shadow-sm text-center">
+            <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 shadow-sm text-center">
               <span className="text-3xl block mb-2">📁</span>
               <h2 className="font-bold text-zinc-800 text-base mb-1">Media Studio</h2>
               <p className="text-zinc-500 text-xs mb-4">
                 Drag and drop files to insert them into your posts. Every post stores its files natively.
               </p>
-              <div className="border border-dashed border-zinc-200 rounded-xl p-12 bg-zinc-50 hover:bg-zinc-100/50 cursor-pointer transition">
+              <div className="border border-dashed border-zinc-200 rounded-xl p-8 sm:p-12 bg-zinc-50 hover:bg-zinc-100/50 cursor-pointer transition">
                 <span className="text-xs font-semibold text-zinc-600 block">Drop images or files here</span>
                 <span className="text-[10px] text-zinc-400 mt-1 block">Supports JPG, PNG, WebP up to 10MB</span>
               </div>
             </div>
           )}
 
-          {/* Render Settings Panel */}
+          {/* Settings panel */}
           {activeMenu === "settings" && (
             <div className="space-y-6">
-              {/* Site Setup and Verifier */}
               <SiteConnectionVerifier
                 siteId={site.id}
                 publicKey={site.publicKey}
@@ -482,7 +506,6 @@ export default function ContentStudioDashboard({
                 domain={site.domain}
               />
 
-              {/* Site Settings */}
               <section className="card card-pad">
                 <h2 className="font-bold text-zinc-900 text-base mb-1">Site configuration</h2>
                 <p className="text-xs text-zinc-500 mb-4">
@@ -552,7 +575,6 @@ export default function ContentStudioDashboard({
                 </div>
               </section>
 
-              {/* Danger zone */}
               <section className="rounded-2xl border border-red-200 bg-red-50/50 p-6">
                 <h2 className="font-bold text-red-800 text-sm">Delete site</h2>
                 <p className="mt-1 text-xs text-red-700">

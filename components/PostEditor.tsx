@@ -280,10 +280,10 @@ export default function PostEditor({
         </div>
       </header>
 
-      {/* 2. Editor Layout Workspace */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      {/* 2. Editor Layout Workspace: Responsive column stacking on mobile/tablet */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
         {/* LEFT COLUMN: Writing area */}
-        <div className="flex-1 overflow-y-auto p-8 flex justify-center">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
           <form
             id="editor-main-form"
             action={formAction}
@@ -394,8 +394,8 @@ export default function PostEditor({
           </form>
         </div>
 
-        {/* RIGHT COLUMN: Settings panel */}
-        <aside className="w-80 border-l border-zinc-200 bg-white overflow-y-auto shrink-0 p-5 space-y-5">
+        {/* RIGHT COLUMN: Settings panel - responsive width & borders */}
+        <aside className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-white overflow-y-auto shrink-0 p-5 space-y-5">
           
           {/* COVER IMAGE CARD */}
           <div className="space-y-2 border-b border-zinc-100 pb-5">
