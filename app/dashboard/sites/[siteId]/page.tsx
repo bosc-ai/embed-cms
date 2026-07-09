@@ -61,15 +61,22 @@ export default async function SitePage({
             style={{ background: site.themeColor }}
           />
           <h1 className="text-2xl font-bold tracking-tight">{site.name}</h1>
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            site.verified
+              ? "bg-green-100 text-green-800"
+              : "bg-zinc-100 text-zinc-500"
+          }`}>
+            {site.verified ? "🟢 Connected" : "⚪ Unverified"}
+          </span>
         </div>
         <div className="flex gap-2">
           <a
-            href={`/demo.html?site=${site.publicKey}`}
+            href={`/sites/${site.publicKey}/blog`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-secondary btn-sm"
           >
-            Preview live ↗
+            Preview blog ↗
           </a>
           <Link
             href={`/dashboard/sites/${site.id}/posts/new`}
@@ -158,7 +165,7 @@ export default async function SitePage({
       </section>
 
       {/* Verification Checkpoint */}
-      <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} />
+      <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} baseUrl={baseUrl} domain={site.domain} />
 
       {/* Export — content ownership */}
       <section className="card card-pad">
@@ -222,16 +229,13 @@ export default async function SitePage({
                         href={
                           site.blogBaseUrl
                             ? (site.blogBaseUrl.endsWith("/") ? `${site.blogBaseUrl}${post.slug}` : `${site.blogBaseUrl}/${post.slug}`)
-                            : site.domain
-                            ? `https://${site.domain}/${post.slug}`
                             : `/sites/${site.publicKey}/blog/${post.slug}`
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
                         className="text-xs font-semibold text-brand hover:text-green-700 transition"
                       >
-                        Preview live ↗
+                        Preview ↗
                       </a>
                     )}
                     {postBadge(post.status, post.publishedAt)}

@@ -342,51 +342,90 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
 
   let targetUrl = urlString.trim();
   if (!/^https?:\/\//i.test(targetUrl)) {
-    targetUrl = "http://" + targetUrl;
+    targetUrl = "https://" + targetUrl;
   }
+  // Remove trailing slash for consistent path joining
+  targetUrl = targetUrl.replace(/\/+$/, "");
 
-  try {
-    const res = await fetch(targetUrl, {
-      headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
-      signal: AbortSignal.timeout(5000)
-    });
-    if (!res.ok) {
-      return { ok: false, error: `Could not fetch target page (Server returned status ${res.status}).` };
-    }
-    const html = await res.text();
-    
-    const hasScript = html.includes("embed.js") || html.includes("/embed.js");
-    const hasKey = html.includes(site.publicKey);
-    
-    if (hasScript && hasKey) {
-      await prisma.site.update({
-        where: { id: site.id },
-        data: { verified: true },
-      });
-      revalidatePath("/dashboard");
-      revalidatePath(`/dashboard/sites/${site.id}`);
-      return { ok: true, message: `✅ Verified! EmbedCMS widget successfully detected on your website.` };
-    } else {
-      await prisma.site.update({
-        where: { id: site.id },
-        data: { verified: false },
-      });
-      revalidatePath("/dashboard");
-      revalidatePath(`/dashboard/sites/${site.id}`);
-      if (hasScript) {
-        return { ok: false, error: `EmbedCMS script detected, but we could not find your public key "${site.publicKey}". Please verify the snippet configuration.` };
-      } else {
-        return { ok: false, error: `❌ Not detected. We couldn't find the EmbedCMS script snippet on "${targetUrl}".` };
-      }
-    }
-  } catch (err) {
+  const markVerified = async (verified: boolean) => {
     await prisma.site.update({
       where: { id: site.id },
-      data: { verified: false },
+      data: { verified },
     });
     revalidatePath("/dashboard");
     revalidatePath(`/dashboard/sites/${site.id}`);
+  };
+
+  try {
+    // Check 1: JS Widget — look for embed.js + public key on the main page
+    const mainRes = await fetch(targetUrl, {
+      headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
+      signal: AbortSignal.timeout(8000),
+      redirect: "follow",
+    });
+
+    let widgetDetected = false;
+    let proxyDetected = false;
+
+    if (mainRes.ok) {
+      const html = await mainRes.text();
+      const hasScript = html.includes("embed.js") || html.includes("/embed.js");
+      const hasKey = html.includes(site.publicKey);
+      widgetDetected = hasScript && hasKey;
+    }
+
+    // Check 2: Reverse Proxy — try /blog and look for EmbedCMS-rendered content
+    if (!widgetDetected) {
+      try {
+        const blogRes = await fetch(`${targetUrl}/blog`, {
+          headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
+          signal: AbortSignal.timeout(8000),
+          redirect: "follow",
+        });
+        if (blogRes.ok) {
+          const blogHtml = await blogRes.text();
+          // Our hosted blog pages include site name, embed-cms identifiers, or the publicKey
+          proxyDetected =
+            blogHtml.includes(site.publicKey) ||
+            blogHtml.includes("embedcms") ||
+            blogHtml.includes("EmbedCMS") ||
+            blogHtml.includes(site.name);
+        }
+      } catch {
+        // /blog path not available, that's fine
+      }
+    }
+
+    if (widgetDetected || proxyDetected) {
+      await markVerified(true);
+      const method = widgetDetected ? "JavaScript Widget" : "Reverse Proxy";
+      return {
+        ok: true,
+        message: `✅ Verified! EmbedCMS detected via ${method} on your website.`,
+      };
+    }
+
+    // Neither method detected
+    await markVerified(false);
+
+    if (!mainRes.ok) {
+      return {
+        ok: false,
+        error: `Your website returned HTTP ${mainRes.status}. Make sure "${targetUrl}" is publicly accessible and not behind authentication.`,
+      };
+    }
+
+    return {
+      ok: false,
+      error: `EmbedCMS was not detected on "${targetUrl}" or "${targetUrl}/blog". Choose one of the integration methods below to connect your website.`,
+    };
+  } catch (err) {
+    try { await markVerified(false); } catch { /* ignore */ }
     const msg = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: `Failed to connect to "${targetUrl}" (${msg}).` };
+    if (msg.includes("timeout") || msg.includes("abort")) {
+      return { ok: false, error: `Connection timed out trying to reach "${targetUrl}". Make sure the URL is correct and publicly accessible.` };
+    }
+    return { ok: false, error: `Failed to connect to "${targetUrl}" — ${msg}` };
   }
 }
+
