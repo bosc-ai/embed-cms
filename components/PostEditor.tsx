@@ -37,6 +37,16 @@ function toLocalInput(iso: string | null): string {
   return local.toISOString().slice(0, 16);
 }
 
+function clientSlugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
 export default function PostEditor({
   siteId,
   post,
@@ -49,6 +59,10 @@ export default function PostEditor({
     {}
   );
   const [title, setTitle] = useState(post?.title ?? "");
+  const [slug, setSlug] = useState(post?.slug ?? "");
+  const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
+  const [metaTitle, setMetaTitle] = useState(post?.metaTitle ?? "");
+  const [metaDescription, setMetaDescription] = useState(post?.metaDescription ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [cover, setCover] = useState(post?.coverImage ?? "");
   const [publishDate, setPublishDate] = useState(toLocalInput(post?.publishedAt ?? null));
@@ -213,6 +227,11 @@ export default function PostEditor({
           name="title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => {
+            if (!slug) {
+              setSlug(clientSlugify(title));
+            }
+          }}
           placeholder="Post title"
           className="input px-4 py-3 text-xl font-semibold"
         />
@@ -239,7 +258,9 @@ export default function PostEditor({
             </span>
             <input
               name="slug"
-              defaultValue={post?.slug ?? ""}
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              onBlur={(e) => setSlug(clientSlugify(e.target.value))}
               placeholder="my-post"
               className="input"
             />
@@ -252,7 +273,8 @@ export default function PostEditor({
             <span className="mb-1 block text-sm font-medium text-zinc-700">Excerpt</span>
             <input
               name="excerpt"
-              defaultValue={post?.excerpt ?? ""}
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
               placeholder="Short summary shown in the list"
               className="input"
             />
@@ -440,7 +462,9 @@ export default function PostEditor({
               </span>
               <input
                 name="metaTitle"
-                defaultValue={post?.metaTitle ?? ""}
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                placeholder={title}
                 className="input"
               />
             </label>
@@ -462,11 +486,128 @@ export default function PostEditor({
               </span>
               <textarea
                 name="metaDescription"
-                defaultValue={post?.metaDescription ?? ""}
+                value={metaDescription}
+                onChange={(e) => setMetaDescription(e.target.value)}
+                placeholder={excerpt}
                 rows={2}
                 className="input"
               />
             </label>
+
+            {/* Grader suggestions panel */}
+            <div className="sm:col-span-2 rounded-xl bg-zinc-50 border border-zinc-200 p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">SEO Content Grader</span>
+                <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                  (() => {
+                    const activeTitle = metaTitle || title;
+                    const activeDesc = metaDescription || excerpt;
+                    const titleLength = activeTitle.length;
+                    const descLength = activeDesc.length;
+                    
+                    let titleScore = (titleLength >= 45 && titleLength <= 65) ? 40 : (titleLength > 0 ? 20 : 0);
+                    let descScore = (descLength >= 110 && descLength <= 170) ? 40 : (descLength > 0 ? 20 : 0);
+                    let slugScore = (slug && /^[a-z0-9-]+$/.test(slug) && slug.length <= 50) ? 20 : 0;
+                    const totalScore = titleScore + descScore + slugScore;
+                    
+                    if (totalScore >= 80) return "bg-green-100 text-green-800";
+                    if (totalScore >= 50) return "bg-amber-100 text-amber-800";
+                    return "bg-red-100 text-red-800";
+                  })()
+                }`}>
+                  Score: {(() => {
+                    const activeTitle = metaTitle || title;
+                    const activeDesc = metaDescription || excerpt;
+                    const titleLength = activeTitle.length;
+                    const descLength = activeDesc.length;
+                    
+                    let titleScore = (titleLength >= 45 && titleLength <= 65) ? 40 : (titleLength > 0 ? 20 : 0);
+                    let descScore = (descLength >= 110 && descLength <= 170) ? 40 : (descLength > 0 ? 20 : 0);
+                    let slugScore = (slug && /^[a-z0-9-]+$/.test(slug) && slug.length <= 50) ? 20 : 0;
+                    return titleScore + descScore + slugScore;
+                  })()}%
+                </span>
+              </div>
+
+              {/* Progress bar */}
+              <div className="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    (() => {
+                      const activeTitle = metaTitle || title;
+                      const activeDesc = metaDescription || excerpt;
+                      const titleLength = activeTitle.length;
+                      const descLength = activeDesc.length;
+                      
+                      let titleScore = (titleLength >= 45 && titleLength <= 65) ? 40 : (titleLength > 0 ? 20 : 0);
+                      let descScore = (descLength >= 110 && descLength <= 170) ? 40 : (descLength > 0 ? 20 : 0);
+                      let slugScore = (slug && /^[a-z0-9-]+$/.test(slug) && slug.length <= 50) ? 20 : 0;
+                      const totalScore = titleScore + descScore + slugScore;
+                      
+                      if (totalScore >= 80) return "bg-green-500";
+                      if (totalScore >= 50) return "bg-amber-500";
+                      return "bg-red-500";
+                    })()
+                  }`}
+                  style={{
+                    width: `${(() => {
+                      const activeTitle = metaTitle || title;
+                      const activeDesc = metaDescription || excerpt;
+                      const titleLength = activeTitle.length;
+                      const descLength = activeDesc.length;
+                      
+                      let titleScore = (titleLength >= 45 && titleLength <= 65) ? 40 : (titleLength > 0 ? 20 : 0);
+                      let descScore = (descLength >= 110 && descLength <= 170) ? 40 : (descLength > 0 ? 20 : 0);
+                      let slugScore = (slug && /^[a-z0-9-]+$/.test(slug) && slug.length <= 50) ? 20 : 0;
+                      return titleScore + descScore + slugScore;
+                    })()}%`
+                  }}
+                />
+              </div>
+
+              {/* Suggestions */}
+              <ul className="text-xs space-y-2 text-zinc-600">
+                {/* Title */}
+                {(() => {
+                  const activeTitle = metaTitle || title;
+                  const length = activeTitle.length;
+                  if (length >= 45 && length <= 65) {
+                    return <li className="flex items-center gap-2 text-green-700">🟢 SEO Title length is excellent ({length} characters).</li>;
+                  } else if (length === 0) {
+                    return <li className="flex items-center gap-2 text-red-600">🔴 Please specify a title to count character score.</li>;
+                  } else {
+                    return <li className="flex items-center gap-2 text-amber-600">🟡 SEO Title is {length} characters. Aim for 45-65 characters to prevent truncation.</li>;
+                  }
+                })()}
+
+                {/* Description */}
+                {(() => {
+                  const activeDesc = metaDescription || excerpt;
+                  const length = activeDesc.length;
+                  if (length >= 110 && length <= 170) {
+                    return <li className="flex items-center gap-2 text-green-700">🟢 SEO Description length is excellent ({length} characters).</li>;
+                  } else if (length === 0) {
+                    return <li className="flex items-center gap-2 text-red-600">🔴 Please add an SEO description or excerpt.</li>;
+                  } else {
+                    return <li className="flex items-center gap-2 text-amber-600">🟡 SEO Description is {length} characters. Aim for 110-170 characters to optimize snippet preview.</li>;
+                  }
+                })()}
+
+                {/* Slug */}
+                {(() => {
+                  const isVal = slug && /^[a-z0-9-]+$/.test(slug) && slug.length <= 50;
+                  if (isVal) {
+                    return <li className="flex items-center gap-2 text-green-700">🟢 Slug formatting is URL-safe and compact.</li>;
+                  } else if (!slug) {
+                    return <li className="flex items-center gap-2 text-red-600">🔴 Slug is missing.</li>;
+                  } else if (slug.length > 50) {
+                    return <li className="flex items-center gap-2 text-amber-600">🟡 Slug is too long ({slug.length} characters). Keep under 50.</li>;
+                  } else {
+                    return <li className="flex items-center gap-2 text-amber-600">🟡 Slug has invalid characters. Must contain lowercase letters, numbers, and hyphens only.</li>;
+                  }
+                })()}
+              </ul>
+            </div>
           </div>
         </details>
 

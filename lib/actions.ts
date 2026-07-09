@@ -326,3 +326,47 @@ export async function adminDeleteUserAction(formData: FormData) {
   }
   revalidatePath("/admin");
 }
+
+export async function verifySiteConnectionAction(siteId: string, urlString: string) {
+  const user = await requireUser();
+  const site = await prisma.site.findFirst({
+    where: { id: siteId, userId: user.id },
+  });
+  if (!site) {
+    return { ok: false, error: "Site not found or unauthorized." };
+  }
+
+  if (!urlString) {
+    return { ok: false, error: "Please enter a valid website URL." };
+  }
+
+  let targetUrl = urlString.trim();
+  if (!/^https?:\/\//i.test(targetUrl)) {
+    targetUrl = "http://" + targetUrl;
+  }
+
+  try {
+    const res = await fetch(targetUrl, {
+      headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Could not fetch target page (Server returned status ${res.status}).` };
+    }
+    const html = await res.text();
+    
+    const hasScript = html.includes("embed.js") || html.includes("/embed.js");
+    const hasKey = html.includes(site.publicKey);
+    
+    if (hasScript && hasKey) {
+      return { ok: true, message: `✅ Verified! EmbedCMS widget successfully detected on your website.` };
+    } else if (hasScript) {
+      return { ok: false, error: `EmbedCMS script detected, but we could not find your public key "${site.publicKey}". Please verify the snippet configuration.` };
+    } else {
+      return { ok: false, error: `❌ Not detected. We couldn't find the EmbedCMS script snippet on "${targetUrl}".` };
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: `Failed to connect to "${targetUrl}" (${msg}).` };
+  }
+}

@@ -8,6 +8,7 @@ import EmbedSnippet from "@/components/EmbedSnippet";
 import ConfirmButton from "@/components/ConfirmButton";
 import SubmitButton from "@/components/SubmitButton";
 import CopyButton from "@/components/CopyButton";
+import SiteConnectionVerifier from "@/components/SiteConnectionVerifier";
 
 async function getBaseUrl() {
   const h = await headers();
@@ -155,6 +156,9 @@ export default async function SitePage({
           </Link>
         </div>
       </section>
+
+      {/* Verification Checkpoint */}
+      <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} />
 
       {/* Export — content ownership */}
       <section className="card card-pad">

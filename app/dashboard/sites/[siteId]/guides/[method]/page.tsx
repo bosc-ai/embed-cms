@@ -456,15 +456,53 @@ function WebhooksGuide({ site }: { site: any }) {
 /*                              5. Header Helper                              */
 /* -------------------------------------------------------------------------- */
 function Header({ siteId, title, method }: { siteId: string; title: string; method: string }) {
+  let ssrStatus = "";
+  let seoRating = "";
+  let description = "";
+
+  if (method === "Widget") {
+    ssrStatus = "❌ Client-Side Rendered (CSR)";
+    seoRating = "Medium (Requires JavaScript to index)";
+    description = "Because the widget runs in the client browser, search engine crawlers must run JavaScript to index the blog articles. This might result in a delay or indexing issues on weaker search engines.";
+  } else if (method === "SSR Pages") {
+    ssrStatus = "✅ Server-Side Rendered (SSR)";
+    seoRating = "Excellent (Instantly Crawlable)";
+    description = "Perfect for SEO. EmbedCMS pre-renders the HTML on our servers and forwards it under your own domain. Search engines read your content instantly without any client-side JavaScript execution.";
+  } else if (method === "JSON API") {
+    ssrStatus = "⚙ Stack Dependent";
+    seoRating = "Developer Controlled";
+    description = "Your SEO score depends on your frontend stack. If you fetch the API in Next.js Server Components, you get full SSR benefits. If you fetch client-side using React's useEffect, it behaves as CSR.";
+  }
+
   return (
-    <div className="flex flex-col gap-2">
-      <Link href={`/dashboard/sites/${siteId}`} className="text-sm font-semibold text-zinc-500 hover:text-brand transition">
-        &larr; Back to Dashboard
-      </Link>
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <span className="badge badge-sky">{method}</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Link href={`/dashboard/sites/${siteId}`} className="text-sm font-semibold text-zinc-500 hover:text-brand transition">
+          &larr; Back to Dashboard
+        </Link>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <span className="badge badge-sky">{method}</span>
+        </div>
       </div>
+
+      {ssrStatus && (
+        <div className="card card-pad border-l-4 border-l-brand space-y-2 bg-white">
+          <div className="flex flex-wrap gap-4 text-xs font-semibold text-zinc-700">
+            <div>
+              <span className="text-zinc-400">Rendering Mode:</span>{" "}
+              <span className="text-zinc-900">{ssrStatus}</span>
+            </div>
+            <div>
+              <span className="text-zinc-400">SEO Rating:</span>{" "}
+              <span className="text-zinc-900">{seoRating}</span>
+            </div>
+          </div>
+          <p className="text-xs text-zinc-500 leading-normal">
+            {description}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
