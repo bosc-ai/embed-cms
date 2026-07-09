@@ -52,8 +52,6 @@
     param: script.getAttribute("data-param") || "post",
     accent: script.getAttribute("data-accent") || "",
     heading: script.getAttribute("data-heading") || "",
-    // Default to light so the widget blends into the (usually light) host page
-    // regardless of the visitor's OS theme. Opt into "auto" or "dark" explicitly.
     theme: (script.getAttribute("data-theme") || "light").toLowerCase(),
   };
 
@@ -71,20 +69,32 @@
   };
 
   var root = null;
+  var useTemplateMode = false;
 
   ready(init);
 
   function init() {
-    root = resolveMount();
-    if (!root) return;
-    root.classList.add("ecms-root");
-    root.setAttribute("data-ecms-theme", cfg.theme); // light | dark | auto
-    injectStyles();
+    // Detect if the target webpage contains custom templates for EmbedCMS
+    var listContainer = document.getElementById("cms-blog-list") || document.querySelector('[data-cms="blog-list"]');
+    var cardTemplate = document.getElementById("blog-card-template") || document.querySelector('[data-cms="card-template"]');
+    var postContainer = document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]');
+
+    if (listContainer && cardTemplate && postContainer) {
+      useTemplateMode = true;
+      root = listContainer; // We render list items straight into their list container
+    } else {
+      root = resolveMount();
+      if (!root) return;
+      root.classList.add("ecms-root");
+      root.setAttribute("data-ecms-theme", cfg.theme);
+      injectStyles();
+    }
+
     setAccent();
     window.addEventListener("popstate", render);
 
     // Prime facets (types/tags) for filter chips, then render.
-    if (cfg.filters && !cfg.type) {
+    if (cfg.filters && !cfg.type && !useTemplateMode) {
       fetchJson(api("/meta?site=" + enc(siteKey)))
         .then(function (m) {
           if (m && !m.error) {
@@ -108,8 +118,6 @@
       var el = document.querySelector(cfg.target);
       if (el) return el;
     }
-    // Auto-create a container. Prefer placing it right after the script if the
-    // script lives in the body; otherwise append to <body> (head placement).
     var el2 = document.createElement("div");
     el2.id = "embedcms-content";
     if (script.parentNode && script.parentNode !== document.head) {
@@ -134,7 +142,10 @@
     window.history.pushState({ ecms: true }, "", hrefFor(slug));
     render();
     try {
-      root.scrollIntoView({ behavior: "smooth", block: "start" });
+      var scrollTarget = useTemplateMode 
+        ? (document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]') || root)
+        : root;
+      scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {}
   }
 
@@ -155,12 +166,33 @@
   }
 
   function renderList(reset) {
+    if (useTemplateMode) {
+      // Manage template display states
+      var listContainer = document.getElementById("cms-blog-list") || document.querySelector('[data-cms="blog-list"]');
+      var postContainer = document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]');
+      if (listContainer) {
+        listContainer.style.display = "";
+        listContainer.removeAttribute("hidden");
+      }
+      if (postContainer) {
+        postContainer.style.display = "none";
+        postContainer.setAttribute("hidden", "true");
+      }
+
+      // Hide template empty state initially
+      var emptyState = document.querySelector(".blog-empty");
+      if (emptyState) emptyState.style.display = "none";
+    }
+
     if (reset) {
       state.posts = [];
       state.page = 1;
-      root.innerHTML = chrome(skeletonGrid());
-      wireChrome();
+      if (!useTemplateMode) {
+        root.innerHTML = chrome(skeletonGrid());
+        wireChrome();
+      }
     }
+
     fetchJson(api("/posts" + buildQuery()))
       .then(function (data) {
         if (data.error) return fail(data.error);
@@ -171,7 +203,12 @@
         state.total = data.total;
         state.hasMore = data.hasMore;
         state.posts = reset ? data.posts : state.posts.concat(data.posts);
-        paintList();
+        
+        if (useTemplateMode) {
+          paintTemplateList();
+        } else {
+          paintList();
+        }
       })
       .catch(function () {
         fail("Could not load content.");
@@ -205,7 +242,6 @@
   function filterChips() {
     var f = state.facets;
     var html = '<div class="ecms-chips-row">';
-    // Type tabs
     html +=
       '<button class="ecms-fchip' +
       (state.activeType ? "" : " is-active") +
@@ -224,7 +260,6 @@
     });
     html += "</div>";
 
-    // Tag chips (top 12)
     var tags = (f.tags || []).slice(0, 12);
     if (tags.length) {
       html += '<div class="ecms-chips-row ecms-tagrow">';
@@ -286,6 +321,57 @@
       });
   }
 
+  // Render method utilizing template tags embedded directly in user code
+  function paintTemplateList() {
+    var listContainer = document.getElementById("cms-blog-list") || document.querySelector('[data-cms="blog-list"]');
+    var cardTemplate = document.getElementById("blog-card-template") || document.querySelector('[data-cms="card-template"]');
+    if (!listContainer || !cardTemplate) return;
+
+    listContainer.innerHTML = ""; // Clean list
+
+    if (!state.posts.length) {
+      var emptyState = document.querySelector(".blog-empty");
+      if (emptyState) emptyState.style.display = "block";
+      return;
+    }
+
+    state.posts.forEach(function (p) {
+      var clone = cardTemplate.content.cloneNode(true);
+      
+      // Wire deep link action on card link
+      var cardEl = clone.querySelector('[data-cms="card"]') || clone.querySelector('a');
+      if (cardEl) {
+        cardEl.setAttribute("href", hrefFor(p.slug));
+        cardEl.setAttribute("data-slug", p.slug);
+        cardEl.addEventListener("click", function (e) {
+          e.preventDefault();
+          navigate(p.slug);
+        });
+      }
+
+      // Map image
+      var imgEl = clone.querySelector('[data-cms="card-image"]') || clone.querySelector('.blog-card-media');
+      if (imgEl && p.coverImage) {
+        imgEl.style.backgroundImage = "url('" + p.coverImage.replace(/'/g, "%27") + "')";
+      }
+
+      // Map details
+      var catEl = clone.querySelector('[data-cms="card-category"]') || clone.querySelector('.cat');
+      if (catEl) catEl.textContent = typeLabel(p.type);
+
+      var dateEl = clone.querySelector('[data-cms="card-date"]') || clone.querySelector('.date');
+      if (dateEl) dateEl.textContent = fmtDate(p.publishedAt) || "Recently";
+
+      var titleEl = clone.querySelector('[data-cms="card-title"]') || clone.querySelector('h2') || clone.querySelector('h3');
+      if (titleEl) titleEl.textContent = p.title;
+
+      var excEl = clone.querySelector('[data-cms="card-excerpt"]') || clone.querySelector('p');
+      if (excEl) excEl.textContent = p.excerpt || "";
+
+      listContainer.appendChild(clone);
+    });
+  }
+
   function cardHtml(p) {
     return (
       '<a class="ecms-card" href="' +
@@ -308,13 +394,33 @@
 
   // ----- Single post ----------------------------------------------------
   function renderPost(slug) {
-    root.innerHTML =
-      '<div class="ecms-shell"><div class="ecms-skel-article">' +
-      '<div class="ecms-skel ecms-skel-line w40"></div>' +
-      '<div class="ecms-skel ecms-skel-title"></div>' +
-      '<div class="ecms-skel ecms-skel-cover"></div>' +
-      '<div class="ecms-skel ecms-skel-line"></div><div class="ecms-skel ecms-skel-line"></div>' +
-      '<div class="ecms-skel ecms-skel-line w80"></div></div></div>';
+    if (useTemplateMode) {
+      // Swap wrapper state
+      var listContainer = document.getElementById("cms-blog-list") || document.querySelector('[data-cms="blog-list"]');
+      var postContainer = document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]');
+      if (listContainer) {
+        listContainer.style.display = "none";
+        listContainer.setAttribute("hidden", "true");
+      }
+      if (postContainer) {
+        postContainer.style.display = "";
+        postContainer.removeAttribute("hidden");
+      }
+
+      // Add a skeleton effect
+      var titleEl = postContainer.querySelector('[data-cms="post-title"]');
+      var bodyEl = postContainer.querySelector('[data-cms="post-body"]');
+      if (titleEl) titleEl.textContent = "Loading post…";
+      if (bodyEl) bodyEl.innerHTML = "<p>Reading content from EmbedCMS servers…</p>";
+    } else {
+      root.innerHTML =
+        '<div class="ecms-shell"><div class="ecms-skel-article">' +
+        '<div class="ecms-skel ecms-skel-line w40"></div>' +
+        '<div class="ecms-skel ecms-skel-title"></div>' +
+        '<div class="ecms-skel ecms-skel-cover"></div>' +
+        '<div class="ecms-skel ecms-skel-line"></div><div class="ecms-skel ecms-skel-line"></div>' +
+        '<div class="ecms-skel ecms-skel-line w80"></div></div></div>';
+    }
 
     fetchJson(api("/posts/" + enc(slug) + "?site=" + enc(siteKey)))
       .then(function (data) {
@@ -326,32 +432,63 @@
         }
         applySeo(p);
 
-        var url = window.location.href;
-        root.innerHTML =
-          '<div class="ecms-shell"><article class="ecms-article">' +
-          '<a class="ecms-back" href="' + attr(hrefFor(null)) + '">← All posts</a>' +
-          '<span class="ecms-tag">' + esc(typeLabel(p.type)) + "</span>" +
-          '<h1 class="ecms-title">' + esc(p.title) + "</h1>" +
-          '<div class="ecms-meta">' + esc(metaLine(p)) + "</div>" +
-          tagsHtml(p.tags) +
-          (p.coverImage ? '<img class="ecms-cover" src="' + attr(p.coverImage) + '" alt="">' : "") +
-          '<div class="ecms-content">' + p.contentHtml + "</div>" +
-          shareBar(p, url) +
-          '<div class="ecms-related"></div>' +
-          "</article></div>";
+        if (useTemplateMode) {
+          paintTemplatePost(p);
+        } else {
+          var url = window.location.href;
+          root.innerHTML =
+            '<div class="ecms-shell"><article class="ecms-article">' +
+            '<a class="ecms-back" href="' + attr(hrefFor(null)) + '">← All posts</a>' +
+            '<span class="ecms-tag">' + esc(typeLabel(p.type)) + "</span>" +
+            '<h1 class="ecms-title">' + esc(p.title) + "</h1>" +
+            '<div class="ecms-meta">' + esc(metaLine(p)) + "</div>" +
+            tagsHtml(p.tags) +
+            (p.coverImage ? '<img class="ecms-cover" src="' + attr(p.coverImage) + '" alt="">' : "") +
+            '<div class="ecms-content">' + p.contentHtml + "</div>" +
+            shareBar(p, url) +
+            '<div class="ecms-related"></div>' +
+            "</article></div>";
 
-        var back = root.querySelector(".ecms-back");
-        if (back)
-          back.addEventListener("click", function (e) {
-            e.preventDefault();
-            navigate(null);
-          });
-        wireShare(url);
-        loadRelated(p);
+          var back = root.querySelector(".ecms-back");
+          if (back)
+            back.addEventListener("click", function (e) {
+              e.preventDefault();
+              navigate(null);
+            });
+          wireShare(url);
+          loadRelated(p);
+        }
       })
       .catch(function () {
         fail("Could not load this post.");
       });
+  }
+
+  function paintTemplatePost(p) {
+    var postContainer = document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]');
+    if (!postContainer) return;
+
+    var catEl = postContainer.querySelector('[data-cms="post-category"]');
+    if (catEl) catEl.textContent = typeLabel(p.type);
+
+    var dateEl = postContainer.querySelector('[data-cms="post-date"]');
+    if (dateEl) dateEl.textContent = fmtDate(p.publishedAt) || "Recently";
+
+    var titleEl = postContainer.querySelector('[data-cms="post-title"]');
+    if (titleEl) titleEl.textContent = p.title;
+
+    var bodyEl = postContainer.querySelector('[data-cms="post-body"]');
+    if (bodyEl) bodyEl.innerHTML = p.contentHtml;
+
+    // Attach go back link action if elements present
+    var backBtn = postContainer.querySelector('[data-cms="back-link"]') || postContainer.querySelector('.ecms-back');
+    if (backBtn) {
+      backBtn.setAttribute("href", hrefFor(null));
+      backBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        navigate(null);
+      });
+    }
   }
 
   function shareBar(p, url) {
@@ -386,8 +523,6 @@
   function loadRelated(post) {
     var box = root.querySelector(".ecms-related");
     if (!box) return;
-    // Prefer same-type posts; fall back to the latest of any type so the
-    // section is useful even on libraries with few posts per type.
     var sameType = api("/posts?site=" + enc(siteKey) + "&type=" + enc(post.type) + "&limit=4");
     var anyType = api("/posts?site=" + enc(siteKey) + "&limit=4");
     var pick = function (data) {
@@ -399,7 +534,7 @@
       .then(function (data) {
         var rel = pick(data);
         if (rel.length) return rel;
-        return fetchJson(anyType).then(pick); // fallback
+        return fetchJson(anyType).then(pick);
       })
       .then(function (rel) {
         rel = (rel || []).slice(0, 3);
@@ -449,7 +584,7 @@
     each(root.querySelectorAll(".ecms-tchip"), function (b) {
       b.addEventListener("click", function () {
         var t = b.getAttribute("data-tag") || "";
-        state.activeTag = state.activeTag === t ? "" : t; // toggle
+        state.activeTag = state.activeTag === t ? "" : t;
         renderList(true);
       });
     });
@@ -493,10 +628,15 @@
     });
   }
   function fail(msg) {
-    root.innerHTML = '<div class="ecms-shell"><div class="ecms-error">' + esc(msg) + "</div></div>";
+    if (useTemplateMode) {
+      var bodyEl = document.querySelector('[data-cms="post-body"]');
+      if (bodyEl) bodyEl.innerHTML = '<p style="color:#b91c1c;">Error: ' + esc(msg) + "</p>";
+    } else {
+      root.innerHTML = '<div class="ecms-shell"><div class="ecms-error">' + esc(msg) + "</div></div>";
+    }
   }
   function setAccent() {
-    if (root) root.style.setProperty("--ecms-accent", state.accent);
+    if (root && !useTemplateMode) root.style.setProperty("--ecms-accent", state.accent);
   }
   function typeLabel(t) {
     return (
@@ -587,7 +727,7 @@
     return el;
   }
   function setJsonLd(obj) {
-    var clean = JSON.parse(JSON.stringify(obj)); // strips undefined
+    var clean = JSON.parse(JSON.stringify(obj));
     var el = document.getElementById("ecms-jsonld");
     if (!el) {
       el = document.createElement("script");
@@ -653,7 +793,7 @@
       ".ecms-content pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto;font-size:.9em}",
       ".ecms-content :not(pre)>code{background:var(--ecms-chip);padding:.1em .35em;border-radius:4px;font-size:.9em}",
       ".ecms-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}",
-      ".ecms-chip{font-size:12px;color:var(--ecms-muted);background:var(--ecms-chip);border-radius:999px;padding:2px 10px}",
+      ".ecms-chip{font-size:12px;color:var(--ecms-muted);background:var(--ecms-chip);border-radius:9999px;padding:2px 10px}",
       ".ecms-article .ecms-tags{margin:0 0 20px}",
       ".ecms-share{display:flex;align-items:center;gap:8px;margin:28px 0;padding-top:18px;border-top:1px solid var(--ecms-border)}",
       ".ecms-share-label{font-size:13px;color:var(--ecms-faint);margin-right:4px}",
