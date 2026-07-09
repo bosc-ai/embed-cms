@@ -6,6 +6,7 @@ import { updateSiteAction, deleteSiteAction, logoutAction } from "@/lib/actions"
 import SubmitButton from "@/components/SubmitButton";
 import ConfirmButton from "@/components/ConfirmButton";
 import SiteConnectionVerifier from "@/components/SiteConnectionVerifier";
+import SiteBrandingFields from "@/components/SiteBrandingFields";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */
@@ -38,6 +39,7 @@ type Site = {
   customDomain: string | null;
   blogBaseUrl: string | null;
   webhookUrl: string | null;
+  logoUrl: string | null;
   verified: boolean;
   posts: Post[];
 };
@@ -774,7 +776,10 @@ export default function ContentStudioDashboard({
             </button>
             <form action={logoutAction}>
               <ConfirmButton
-                message="Log out of Content Studio?"
+                title="Log out?"
+                message="You'll need to sign in again to get back to Content Studio."
+                confirmLabel="Log out"
+                tone="default"
                 pendingText="Logging out…"
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
               >
@@ -1407,14 +1412,11 @@ export default function ContentStudioDashboard({
                       <span className="label">Public blog URL <span className="hint">canonical</span></span>
                       <input name="blogBaseUrl" defaultValue={site.blogBaseUrl ?? ""} placeholder="https://yourdomain.com/blog" className="input" />
                     </label>
-                    <label className="block">
+                    <label className="block sm:col-span-2">
                       <span className="label">Webhook URL</span>
                       <input name="webhookUrl" defaultValue={site.webhookUrl ?? ""} placeholder="https://api.yourdomain.com/webhooks/embedcms" className="input" />
                     </label>
-                    <label className="block">
-                      <span className="label">Accent color</span>
-                      <input type="color" name="themeColor" defaultValue={site.themeColor} className="h-10 w-20 cursor-pointer rounded-lg border border-[var(--border)]" />
-                    </label>
+                    <SiteBrandingFields defaultLogoUrl={site.logoUrl} defaultColor={site.themeColor} />
                     <div className="flex items-end sm:col-span-2">
                       <SubmitButton pendingText="Saving…">Save settings</SubmitButton>
                     </div>

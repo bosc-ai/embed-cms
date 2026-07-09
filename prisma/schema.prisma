@@ -92,6 +92,7 @@ model Site {
   customDomain String?  @unique // e.g. blog.customer.com — serves real SSR blog pages
   blogBaseUrl  String? // customer's public blog URL, e.g. https://site.com/blog — drives self-canonical + links
   webhookUrl   String? // Webhook URL for external deployments/notifications
+  logoUrl      String? // site logo (shown on the hosted blog + returned by the API)
   themeColor   String   @default("#4f46e5")
   verified     Boolean  @default(false)
   createdAt    DateTime @default(now())

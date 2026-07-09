@@ -29,6 +29,20 @@ function href(basePath: string, slug: string) {
   return `${basePath}/${slug}`.replace(/([^:])\/{2,}/g, "$1/");
 }
 
+/** Header brand: the uploaded logo when set, otherwise the site name. */
+function Brand({ site, href: to }: { site: BlogSite; href: string }) {
+  return (
+    <a className="hb-brand" href={to}>
+      {site.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="hb-logo" src={site.logo} alt={site.name} />
+      ) : (
+        site.name
+      )}
+    </a>
+  );
+}
+
 /** Self-contained CSS so the page looks polished on any host (proxy or direct). */
 function Style({ accent }: { accent: string }) {
   const css = `
@@ -44,7 +58,8 @@ function Style({ accent }: { accent: string }) {
 /* Header */
 .hb-head{border-bottom:1px solid var(--line)}
 .hb-head .hb-wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
-.hb-brand{font-family:var(--serif);font-weight:700;font-size:21px;letter-spacing:-.01em;color:var(--ink)}
+.hb-brand{font-family:var(--serif);font-weight:700;font-size:21px;letter-spacing:-.01em;color:var(--ink);display:inline-flex;align-items:center}
+.hb-logo{height:32px;width:auto;max-width:200px;object-fit:contain;display:block}
 .hb-nav{color:var(--muted);font-size:14px;font-weight:500;transition:color .15s}
 .hb-nav:hover{color:var(--a)}
 
@@ -183,7 +198,7 @@ export function BlogIndex({
       <Style accent={site.themeColor} />
       <header className="hb-head">
         <div className="hb-wrap">
-          <a className="hb-brand" href={homeHref}>{site.name}</a>
+          <Brand site={site} href={homeHref} />
           <a className="hb-nav" href={homeHref}>Home</a>
         </div>
       </header>
@@ -285,7 +300,7 @@ export function BlogArticle({
 
       <header className="hb-head">
         <div className="hb-wrap">
-          <a className="hb-brand" href={indexHref}>{site.name}</a>
+          <Brand site={site} href={indexHref} />
           <a className="hb-nav" href={indexHref}>All posts</a>
         </div>
       </header>

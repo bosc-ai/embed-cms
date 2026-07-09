@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const site = await prisma.site.findUnique({
     where: { publicKey },
-    select: { name: true, themeColor: true },
+    select: { name: true, themeColor: true, logoUrl: true },
   });
   if (!site) {
     return corsJson({ error: "Site not found" }, { status: 404 });
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
 
   return corsJson(
     {
-      site: { name: site.name, themeColor: site.themeColor },
+      site: { name: site.name, themeColor: site.themeColor, logo: site.logoUrl },
       total: posts.length,
       types,
       tags,

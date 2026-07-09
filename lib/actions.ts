@@ -174,34 +174,32 @@ export async function updateSiteAction(formData: FormData) {
   const blogBaseUrl =
     String(formData.get("blogBaseUrl") ?? "").trim().replace(/\/+$/, "") || null;
   const webhookUrl = String(formData.get("webhookUrl") ?? "").trim() || null;
+  const logoUrl = String(formData.get("logoUrl") ?? "").trim() || null;
+
+  const common = {
+    name: String(formData.get("name") ?? site.name).trim() || site.name,
+    domain: String(formData.get("domain") ?? "").trim() || null,
+    blogBaseUrl,
+    webhookUrl,
+    logoUrl,
+    themeColor: String(formData.get("themeColor") ?? site.themeColor),
+  };
 
   try {
     await prisma.site.update({
       where: { id: site.id },
-      data: {
-        name: String(formData.get("name") ?? site.name).trim() || site.name,
-        domain: String(formData.get("domain") ?? "").trim() || null,
-        customDomain,
-        blogBaseUrl,
-        webhookUrl,
-        themeColor: String(formData.get("themeColor") ?? site.themeColor),
-      },
+      data: { ...common, customDomain },
     });
   } catch {
     // A unique-constraint clash on customDomain (already used by another site)
     // — save everything except that domain so the form doesn't hard-fail.
     await prisma.site.update({
       where: { id: site.id },
-      data: {
-        name: String(formData.get("name") ?? site.name).trim() || site.name,
-        domain: String(formData.get("domain") ?? "").trim() || null,
-        blogBaseUrl,
-        webhookUrl,
-        themeColor: String(formData.get("themeColor") ?? site.themeColor),
-      },
+      data: common,
     });
   }
   revalidatePath(`/dashboard/sites/${site.id}`);
+  revalidatePath(`/sites/${site.publicKey}/blog`);
 }
 
 export async function deleteSiteAction(formData: FormData) {

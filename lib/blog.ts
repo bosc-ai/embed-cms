@@ -9,6 +9,7 @@ export type BlogSite = {
   themeColor: string;
   author: string;
   blogBaseUrl: string | null;
+  logo: string | null;
 };
 
 /**
@@ -70,6 +71,7 @@ function toSite(site: {
   name: string;
   themeColor: string;
   blogBaseUrl: string | null;
+  logoUrl: string | null;
   user: { name: string | null } | null;
 }): BlogSite {
   return {
@@ -78,6 +80,7 @@ function toSite(site: {
     themeColor: site.themeColor,
     author: site.user?.name || "Team",
     blogBaseUrl: site.blogBaseUrl,
+    logo: site.logoUrl,
   };
 }
 
@@ -86,6 +89,7 @@ const SITE_SELECT = {
   name: true,
   themeColor: true,
   blogBaseUrl: true,
+  logoUrl: true,
   user: { select: { name: true } },
 } as const;
 
@@ -95,6 +99,7 @@ const MOCK_SITE: BlogSite = {
   themeColor: "#10b981",
   author: "Demo User",
   blogBaseUrl: null,
+  logo: null,
 };
 
 const MOCK_POSTS_DATA: BlogPost[] = [
