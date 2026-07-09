@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
 import { renderMarkdown } from "./markdown";
-import { readingTimeMinutes, tagsToArray } from "./content";
+import { parseFaqs, readingTimeMinutes, tagsToArray, type FaqEntry } from "./content";
 
 export type BlogSite = {
   id: string;
@@ -62,6 +62,7 @@ export type BlogPost = BlogListItem & {
   metaTitle: string | null;
   metaDescription: string | null;
   updatedAt: Date;
+  faqs: FaqEntry[];
 };
 
 function toSite(site: {
@@ -110,6 +111,7 @@ const MOCK_POSTS_DATA: BlogPost[] = [
     metaTitle: "Getting Started with EmbedCMS",
     metaDescription: "Learn how to easily integrate headless content into your static or dynamic websites in under two minutes.",
     updatedAt: new Date("2026-07-08T12:00:00Z"),
+    faqs: [],
   },
   {
     title: "Optimizing Blog SEO with Reverse Proxies",
@@ -124,6 +126,7 @@ const MOCK_POSTS_DATA: BlogPost[] = [
     metaTitle: "Optimizing Blog SEO with Reverse Proxies",
     metaDescription: "Discover how a CNAME or proxy redirect can server-render your blog pages.",
     updatedAt: new Date("2026-07-08T11:00:00Z"),
+    faqs: [],
   }
 ];
 
@@ -221,6 +224,7 @@ export async function getPublishedPost(
       metaTitle: p.metaTitle,
       metaDescription: p.metaDescription,
       updatedAt: p.updatedAt,
+      faqs: parseFaqs(p.faqs),
     };
   } catch (err) {
     console.error("[blog] Failed to get published post detail:", err);

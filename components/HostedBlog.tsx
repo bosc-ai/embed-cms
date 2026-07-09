@@ -5,6 +5,7 @@ const TYPE_LABELS: Record<string, string> = {
   blog: "Blog",
   article: "Article",
   "case-study": "Case study",
+  "help-center": "Help center",
   resource: "Resource",
 };
 
@@ -67,6 +68,12 @@ function Style({ accent }: { accent: string }) {
 .hb-content blockquote{border-left:3px solid #cbd5e1;padding-left:1rem;color:#475569}
 .hb-content pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto;font-size:.9em}
 .hb-content :not(pre)>code{background:#f1f5f9;padding:.1em .35em;border-radius:4px;font-size:.9em}
+.hb-faqs{margin-top:36px;border-top:1px solid #e5e7eb;padding-top:24px}
+.hb-faqs h2{font-size:22px;margin:0 0 14px}
+.hb-faq{border:1px solid #e5e7eb;border-radius:12px;background:#fff;margin:10px 0;overflow:hidden}
+.hb-faq summary{cursor:pointer;font-weight:700;padding:14px 16px;list-style:none}
+.hb-faq summary::-webkit-details-marker{display:none}
+.hb-faq p{color:#475569;margin:0;padding:0 16px 16px}
 .hb-related{margin-top:48px;border-top:1px solid #e5e7eb;padding-top:24px}
 .hb-related h2{font-size:20px;margin:0 0 16px}
 .hb-foot{border-top:1px solid #e5e7eb;margin-top:40px;padding:24px 0;color:#94a3b8;font-size:13px;text-align:center}
@@ -144,17 +151,37 @@ export function BlogArticle({
   basePath: string;
   canonicalUrl: string;
 }) {
+  const schemas = [
+    {
+      "@type": "Article",
+      headline: post.title,
+      description: post.metaDescription || post.excerpt || undefined,
+      image: post.coverImage || undefined,
+      datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+      dateModified: new Date(post.updatedAt).toISOString(),
+      author: { "@type": "Person", name: site.author },
+      publisher: { "@type": "Organization", name: site.name },
+      mainEntityOfPage: canonicalUrl,
+    },
+    ...(post.faqs.length
+      ? [
+          {
+            "@type": "FAQPage",
+            mainEntity: post.faqs.map((faq) => ({
+              "@type": "Question",
+              name: faq.q,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.a,
+              },
+            })),
+          },
+        ]
+      : []),
+  ];
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.metaDescription || post.excerpt || undefined,
-    image: post.coverImage || undefined,
-    datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
-    dateModified: new Date(post.updatedAt).toISOString(),
-    author: { "@type": "Person", name: site.author },
-    publisher: { "@type": "Organization", name: site.name },
-    mainEntityOfPage: canonicalUrl,
+    "@graph": schemas,
   };
   const indexHref = basePath || "/";
   return (
@@ -195,6 +222,18 @@ export function BlogArticle({
           <img className="hb-cover" src={post.coverImage} alt="" />
         )}
         <div className="hb-content" dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+
+        {post.faqs.length > 0 && (
+          <section className="hb-faqs" aria-labelledby="hb-faqs-title">
+            <h2 id="hb-faqs-title">FAQs</h2>
+            {post.faqs.map((faq, index) => (
+              <details className="hb-faq" key={`${faq.q}-${index}`}>
+                <summary>{faq.q}</summary>
+                <p>{faq.a}</p>
+              </details>
+            ))}
+          </section>
+        )}
 
         {related.length > 0 && (
           <div className="hb-related">

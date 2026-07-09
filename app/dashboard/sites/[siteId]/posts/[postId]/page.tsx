@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { blogUrls } from "@/lib/blog";
+import { originFromHeaders } from "@/lib/reqUrl";
 import PostEditor from "@/components/PostEditor";
 
 export default async function EditPostPage({
@@ -13,12 +15,20 @@ export default async function EditPostPage({
 
   const post = await prisma.post.findFirst({
     where: { id: postId, siteId, site: { userId: user.id } },
+    include: { site: { select: { publicKey: true, blogBaseUrl: true } } },
   });
   if (!post) notFound();
+
+  const liveBaseUrl = blogUrls({
+    blogBaseUrl: post.site.blogBaseUrl,
+    key: post.site.publicKey,
+    fallbackOrigin: await originFromHeaders(),
+  }).indexUrl;
 
   return (
     <PostEditor
       siteId={siteId}
+      liveBaseUrl={liveBaseUrl}
       post={{
         id: post.id,
         title: post.title,
@@ -32,6 +42,10 @@ export default async function EditPostPage({
         metaTitle: post.metaTitle,
         metaDescription: post.metaDescription,
         publishedAt: post.publishedAt ? post.publishedAt.toISOString() : null,
+        cardColor: post.cardColor,
+        subCategory: post.subCategory,
+        keywords: post.keywords,
+        faqs: post.faqs,
       }}
     />
   );

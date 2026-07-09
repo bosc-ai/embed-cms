@@ -146,7 +146,7 @@
         ? (document.getElementById("cms-blog-post") || document.querySelector('[data-cms="blog-post"]') || root)
         : root;
       scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (e) {}
+    } catch {}
   }
 
   function render() {
@@ -445,6 +445,7 @@
             tagsHtml(p.tags) +
             (p.coverImage ? '<img class="ecms-cover" src="' + attr(p.coverImage) + '" alt="">' : "") +
             '<div class="ecms-content">' + p.contentHtml + "</div>" +
+            faqHtml(p.faqs) +
             shareBar(p, url) +
             '<div class="ecms-related"></div>' +
             "</article></div>";
@@ -478,7 +479,7 @@
     if (titleEl) titleEl.textContent = p.title;
 
     var bodyEl = postContainer.querySelector('[data-cms="post-body"]');
-    if (bodyEl) bodyEl.innerHTML = p.contentHtml;
+    if (bodyEl) bodyEl.innerHTML = p.contentHtml + faqHtml(p.faqs);
 
     // Attach go back link action if elements present
     var backBtn = postContainer.querySelector('[data-cms="back-link"]') || postContainer.querySelector('.ecms-back');
@@ -606,15 +607,36 @@
     setMeta("twitter:title", title);
     setMeta("twitter:description", desc);
     setCanonical(window.location.href);
+    var faqs = cleanFaqs(p.faqs);
+    var graph = [
+      {
+        "@type": "Article",
+        headline: p.title,
+        description: desc,
+        image: p.coverImage || undefined,
+        datePublished: p.publishedAt || undefined,
+        author: p.author ? { "@type": "Person", name: p.author } : undefined,
+        mainEntityOfPage: window.location.href,
+      },
+    ];
+    if (faqs.length) {
+      graph.push({
+        "@type": "FAQPage",
+        mainEntity: faqs.map(function (faq) {
+          return {
+            "@type": "Question",
+            name: faq.q,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: faq.a,
+            },
+          };
+        }),
+      });
+    }
     setJsonLd({
       "@context": "https://schema.org",
-      "@type": "Article",
-      headline: p.title,
-      description: desc,
-      image: p.coverImage || undefined,
-      datePublished: p.publishedAt || undefined,
-      author: p.author ? { "@type": "Person", name: p.author } : undefined,
-      mainEntityOfPage: window.location.href,
+      "@graph": graph,
     });
   }
 
@@ -640,8 +662,37 @@
   }
   function typeLabel(t) {
     return (
-      { blog: "Blog", article: "Article", "case-study": "Case study", resource: "Resource" }[t] || t
+      { blog: "Blog", article: "Article", "case-study": "Case study", "help-center": "Help center", resource: "Resource" }[t] || t
     );
+  }
+  function cleanFaqs(faqs) {
+    if (!Array.isArray(faqs)) return [];
+    return faqs
+      .map(function (faq) {
+        return {
+          q: String(faq && faq.q ? faq.q : "").trim(),
+          a: String(faq && faq.a ? faq.a : "").trim(),
+        };
+      })
+      .filter(function (faq) {
+        return faq.q && faq.a;
+      });
+  }
+  function faqHtml(faqs) {
+    var clean = cleanFaqs(faqs);
+    if (!clean.length) return "";
+    var html = '<section class="ecms-faqs" aria-labelledby="ecms-faqs-title">';
+    html += '<h2 id="ecms-faqs-title" class="ecms-faqs-title">FAQs</h2>';
+    clean.forEach(function (faq) {
+      html +=
+        '<details class="ecms-faq"><summary>' +
+        esc(faq.q) +
+        "</summary><p>" +
+        esc(faq.a) +
+        "</p></details>";
+    });
+    html += "</section>";
+    return html;
   }
   function fmtDate(d) {
     if (!d) return "";
@@ -651,7 +702,7 @@
         month: "short",
         day: "numeric",
       });
-    } catch (e) {
+    } catch {
       return "";
     }
   }
@@ -792,6 +843,12 @@
       ".ecms-content blockquote{border-left:3px solid var(--ecms-border);padding-left:1rem;color:var(--ecms-muted)}",
       ".ecms-content pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto;font-size:.9em}",
       ".ecms-content :not(pre)>code{background:var(--ecms-chip);padding:.1em .35em;border-radius:4px;font-size:.9em}",
+      ".ecms-faqs{margin-top:36px;border-top:1px solid var(--ecms-border);padding-top:24px}",
+      ".ecms-faqs-title{font-size:22px;font-weight:700;margin:0 0 14px}",
+      ".ecms-faq{border:1px solid var(--ecms-border);border-radius:12px;background:var(--ecms-card);margin:10px 0;overflow:hidden}",
+      ".ecms-faq summary{cursor:pointer;font-weight:700;padding:14px 16px;list-style:none}",
+      ".ecms-faq summary::-webkit-details-marker{display:none}",
+      ".ecms-faq p{color:var(--ecms-muted);margin:0;padding:0 16px 16px}",
       ".ecms-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}",
       ".ecms-chip{font-size:12px;color:var(--ecms-muted);background:var(--ecms-chip);border-radius:9999px;padding:2px 10px}",
       ".ecms-article .ecms-tags{margin:0 0 20px}",

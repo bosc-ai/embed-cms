@@ -18,7 +18,7 @@ export default function Contact() {
             Get in touch with us.
           </h1>
           <p className="mt-4 text-lg text-zinc-400 max-w-2xl mx-auto">
-            Have questions about endpoints, custom subdomain mapping, or webhook setups? We're here to help.
+            Have questions about endpoints, custom subdomain mapping, or webhook setups? We&apos;re here to help.
           </p>
         </div>
 

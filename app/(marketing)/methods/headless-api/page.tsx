@@ -16,36 +16,58 @@ interface Post {
   updatedAt: string;
 }
 
+type PostsState = {
+  siteKey: string;
+  posts: Post[];
+  error: string | null;
+};
+
 function ApiDemo() {
   const searchParams = useSearchParams();
   const siteKey = searchParams.get("site") || "pub_demo";
 
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [postsState, setPostsState] = useState<PostsState>({
+    siteKey: "",
+    posts: [],
+    error: null,
+  });
   const [activePost, setActivePost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
+
     fetch(`/api/v1/posts?site=${siteKey}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch posts from API");
         return res.json();
       })
       .then((data) => {
-        setPosts(data.posts || []);
-        setLoading(false);
+        if (cancelled) return;
+        setPostsState({
+          siteKey,
+          posts: data.posts || [],
+          error: null,
+        });
       })
       .catch((err) => {
-        setError(err.message);
-        setLoading(false);
+        if (cancelled) return;
+        setPostsState({
+          siteKey,
+          posts: [],
+          error: err.message,
+        });
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [siteKey]);
 
   const fetchPostDetail = (slug: string) => {
-    setLoading(true);
-    setError(null);
+    setDetailLoading(true);
+    setDetailError(null);
     fetch(`/api/v1/posts/${slug}?site=${siteKey}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch post details");
@@ -53,13 +75,17 @@ function ApiDemo() {
       })
       .then((data) => {
         setActivePost(data.post || null);
-        setLoading(false);
+        setDetailLoading(false);
       })
       .catch((err) => {
-        setError(err.message);
-        setLoading(false);
+        setDetailError(err.message);
+        setDetailLoading(false);
       });
   };
+
+  const posts = postsState.siteKey === siteKey ? postsState.posts : [];
+  const error = detailError || (postsState.siteKey === siteKey ? postsState.error : null);
+  const loading = postsState.siteKey !== siteKey || detailLoading;
 
   if (loading && !activePost) {
     return <div className="text-center text-zinc-500 py-12">Querying REST API endpoint...</div>;

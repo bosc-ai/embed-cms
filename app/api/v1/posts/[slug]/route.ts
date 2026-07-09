@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { corsJson, corsPreflight } from "@/lib/cors";
 import { renderMarkdown } from "@/lib/markdown";
-import { readingTimeMinutes, tagsToArray } from "@/lib/content";
+import { parseFaqs, readingTimeMinutes, tagsToArray } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +60,7 @@ export async function GET(
         cardColor: post.cardColor,
         subCategory: post.subCategory,
         keywords: post.keywords,
-        faqs: JSON.parse(post.faqs || "[]"),
+        faqs: parseFaqs(post.faqs),
         seo: {
           title: post.metaTitle || post.title,
           description: post.metaDescription || post.excerpt || "",

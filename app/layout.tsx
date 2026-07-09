@@ -16,6 +16,9 @@ export default function RootLayout({
     <html
       lang="en"
       className="h-full antialiased"
+      // Browser extensions (Grammarly, Scribe, etc.) inject attributes onto
+      // <html> before React hydrates; suppress the benign attribute mismatch.
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

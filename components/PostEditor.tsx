@@ -1,11 +1,24 @@
 "use client";
 
-import { useActionState, useRef, useState, useEffect } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { marked } from "marked";
 import { savePostAction, deletePostAction } from "@/lib/actions";
+import { parseFaqs, type FaqEntry } from "@/lib/content";
 import type { FormState } from "@/lib/types";
 import ConfirmButton from "./ConfirmButton";
+
+/* -------------------------------------------------------------------------- */
+/*  Types                                                                      */
+/* -------------------------------------------------------------------------- */
 
 type PostData = {
   id: string;
@@ -34,11 +47,168 @@ const TYPES = [
   { value: "resource", label: "Resource" },
 ];
 
+type DesiredStatus = "draft" | "scheduled" | "published";
+
+/* -------------------------------------------------------------------------- */
+/*  Icons                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const ICONS: Record<string, ReactNode> = {
+  arrowLeft: (
+    <>
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </>
+  ),
+  check: <polyline points="20 6 9 17 4 12" />,
+  cloud: <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />,
+  eye: (
+    <>
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  code: (
+    <>
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
+    </>
+  ),
+  chevronDown: <polyline points="6 9 12 15 18 9" />,
+  chevronRight: <polyline points="9 18 15 12 9 6" />,
+  trash: (
+    <>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  listBullet: (
+    <>
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
+    </>
+  ),
+  listOrdered: (
+    <>
+      <line x1="10" y1="6" x2="21" y2="6" />
+      <line x1="10" y1="12" x2="21" y2="12" />
+      <line x1="10" y1="18" x2="21" y2="18" />
+      <path d="M4 6h1v4" />
+      <path d="M4 10h2" />
+      <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+    </>
+  ),
+  quote: <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h4M17 21c3 0 7-1 7-8V5c0-1.25-.757-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h4" />,
+  table: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="3" y1="9" x2="21" y2="9" />
+      <line x1="3" y1="15" x2="21" y2="15" />
+      <line x1="9" y1="3" x2="9" y2="21" />
+    </>
+  ),
+  minus: <line x1="5" y1="12" x2="19" y2="12" />,
+  upload: (
+    <>
+      <path d="M16 16l-4-4-4 4" />
+      <line x1="12" y1="12" x2="12" y2="21" />
+      <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+    </>
+  ),
+  x: (
+    <>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </>
+  ),
+  plus: (
+    <>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </>
+  ),
+  spark: <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
+    </>
+  ),
+  maximize: (
+    <>
+      <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+      <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+      <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+      <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+    </>
+  ),
+  panel: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="9" y1="3" x2="9" y2="21" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </>
+  ),
+};
+
+function Icon({
+  name,
+  className = "h-[18px] w-[18px]",
+  strokeWidth = 1.75,
+}: {
+  name: string;
+  className?: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {ICONS[name] ?? null}
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Helpers                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function cx(...parts: (string | false | null | undefined)[]) {
+  return parts.filter(Boolean).join(" ");
+}
+
 function toLocalInput(iso: string | null): string {
-  if (!iso) {
-    const today = new Date();
-    return today.toISOString().slice(0, 10);
-  }
+  if (!iso) return new Date().toISOString().slice(0, 10);
   const dt = new Date(iso);
   if (isNaN(dt.getTime())) return "";
   return dt.toISOString().slice(0, 10);
@@ -54,47 +224,69 @@ function clientSlugify(input: string): string {
     .slice(0, 80);
 }
 
+function timeAgo(iso: string | null): string {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hr${h === 1 ? "" : "s"} ago`;
+  const d = Math.round(h / 24);
+  return `${d} day${d === 1 ? "" : "s"} ago`;
+}
+
+function initialDesiredStatus(post?: PostData): DesiredStatus {
+  if (!post || post.status === "draft") return "draft";
+  if (post.publishedAt && new Date(post.publishedAt).getTime() > Date.now()) return "scheduled";
+  return "published";
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Component                                                                   */
+/* -------------------------------------------------------------------------- */
+
 export default function PostEditor({
   siteId,
   post,
+  liveBaseUrl,
 }: {
   siteId: string;
   post?: PostData;
+  liveBaseUrl?: string;
 }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    savePostAction,
-    {}
-  );
+  const [state, formAction, pending] = useActionState<FormState, FormData>(savePostAction, {});
+  const editorFormId = "editor-main-form";
 
+  /* ---- Field state ---- */
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(Boolean(post));
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [metaTitle, setMetaTitle] = useState(post?.metaTitle ?? "");
   const [metaDescription, setMetaDescription] = useState(post?.metaDescription ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [cover, setCover] = useState(post?.coverImage ?? "");
   const [publishDate, setPublishDate] = useState(toLocalInput(post?.publishedAt ?? null));
-  
-  // Custom Content Studio inputs
+  const [postType, setPostType] = useState(post?.type ?? "blog");
+  const [tags, setTags] = useState(post?.tags ?? "");
   const [cardColor, setCardColor] = useState(post?.cardColor ?? "green");
   const [subCategory, setSubCategory] = useState(post?.subCategory ?? "Tutorial");
   const [keywords, setKeywords] = useState(post?.keywords ?? "");
-  const [author, setAuthor] = useState("BulkMessageSender Team");
-  const [altText, setAltText] = useState("");
-  
-  // FAQs list state
-  const [faqs, setFaqs] = useState<{ q: string; a: string }[]>(() => {
-    try {
-      return post?.faqs ? JSON.parse(post.faqs) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [author, setAuthor] = useState("");
+  const [faqs, setFaqs] = useState<FaqEntry[]>(parseFaqs(post?.faqs ?? null));
+  const [desiredStatus, setDesiredStatus] = useState<DesiredStatus>(() => initialDesiredStatus(post));
 
+  /* ---- UI state ---- */
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [dragOver, setDragOver] = useState(false);
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
+  const [panel, setPanel] = useState<"post" | "seo">("post");
+  const [focusMode, setFocusMode] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [headingSearch, setHeadingSearch] = useState("");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(post?.publishedAt ?? null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -103,19 +295,118 @@ export default function PostEditor({
   const isPublished = post?.status === "published";
   const words = content.trim() ? content.trim().split(/\s+/).length : 0;
   const readingTime = Math.max(1, Math.round(words / 200));
-  
+  const displaySlug = slugEdited ? slug : clientSlugify(title);
+
+  const completedFaqs = useMemo(
+    () => faqs.map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a),
+    [faqs],
+  );
+
+  const currentSnapshot = {
+    title,
+    slug: displaySlug,
+    excerpt,
+    metaTitle,
+    metaDescription,
+    content,
+    cover,
+    publishDate,
+    postType,
+    tags,
+    cardColor,
+    subCategory,
+    keywords,
+    desiredStatus,
+    faqs: JSON.stringify(completedFaqs),
+  };
+  const [savedSnapshot, setSavedSnapshot] = useState(() => currentSnapshot);
+  const isDirty = Boolean(state.error) || JSON.stringify(currentSnapshot) !== JSON.stringify(savedSnapshot);
+
   const previewHtml = marked.parse(content || "*Start writing in Markdown to preview your post.*", {
     async: false,
   }) as string;
+  const previewLiveUrl = liveBaseUrl
+    ? `${liveBaseUrl.replace(/\/+$/, "")}/${displaySlug || "untitled"}`
+    : `/${displaySlug || "untitled"}`;
 
-  // Auto-slugify based on title changes (only for new posts)
+  /* ---- Outline derived from markdown headings ---- */
+  const outline = useMemo(() => {
+    const lines = content.split("\n");
+    const items: { level: number; text: string; line: number }[] = [];
+    let fence = false;
+    lines.forEach((ln, i) => {
+      if (/^\s*```/.test(ln)) {
+        fence = !fence;
+        return;
+      }
+      if (fence) return;
+      const m = /^(#{1,6})\s+(.*\S)\s*$/.exec(ln);
+      if (m) items.push({ level: m[1].length, text: m[2], line: i });
+    });
+    return items;
+  }, [content]);
+
+  const filteredOutline = useMemo(() => {
+    const q = headingSearch.trim().toLowerCase();
+    if (!q) return outline;
+    return outline.filter((o) => o.text.toLowerCase().includes(q));
+  }, [outline, headingSearch]);
+
+  /* ---- SEO score (honest, computed) ---- */
+  const seo = useMemo(() => {
+    const desc = (metaDescription || excerpt).trim();
+    const checks = [
+      { ok: title.trim().length >= 15 && title.trim().length <= 65, label: "Title is 15–65 characters" },
+      { ok: desc.length >= 50 && desc.length <= 160, label: "Meta description is 50–160 characters" },
+      { ok: Boolean(cover), label: "Cover image is set" },
+      { ok: words >= 300, label: "At least 300 words" },
+      { ok: Boolean(tags.trim()), label: "Has at least one tag" },
+      { ok: Boolean(keywords.trim()), label: "Focus keywords defined" },
+    ];
+    const score = checks.filter((c) => c.ok).length;
+    const rating = score >= 5 ? "Good" : score >= 3 ? "Fair" : "Poor";
+    const tone = score >= 5 ? "emerald" : score >= 3 ? "amber" : "red";
+    return { checks, score, total: checks.length, rating, tone };
+  }, [title, metaDescription, excerpt, cover, words, tags, keywords]);
+
+  /* ---- Effects ---- */
   useEffect(() => {
-    if (!post) {
-      setSlug(clientSlugify(title));
-    }
-  }, [title, post]);
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
-  /* ---- Markdown toolbar helpers ---- */
+  /* ---- Submit / navigation guards ---- */
+  function confirmIfDirty(message = "You have unsaved changes. Leave without saving?") {
+    return !isDirty || window.confirm(message);
+  }
+
+  function handleEditorSubmit(event: FormEvent<HTMLFormElement>) {
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const intent = submitter?.value;
+    const message =
+      intent === "publish"
+        ? desiredStatus === "scheduled"
+          ? `Schedule this post for ${publishDate || "the selected date"}?`
+          : isPublished
+            ? "Update the live post with these changes?"
+            : "Publish this post now?"
+        : intent === "unpublish"
+          ? "Unpublish this post and hide it from your site?"
+          : "Save these changes as a draft?";
+    if (!window.confirm(message)) {
+      event.preventDefault();
+      return;
+    }
+    setSavedSnapshot(currentSnapshot);
+    setLastSavedAt(new Date().toISOString());
+  }
+
+  /* ---- Markdown toolbar ---- */
   function surround(before: string, after = before, placeholder = "text") {
     const ta = textareaRef.current;
     if (!ta) return;
@@ -130,7 +421,7 @@ export default function PostEditor({
       ta.selectionEnd = start + before.length + selected.length;
     });
   }
-  
+
   function prefixLine(prefix: string) {
     const ta = textareaRef.current;
     if (!ta) return;
@@ -146,13 +437,48 @@ export default function PostEditor({
 
   function insert(text: string) {
     const ta = textareaRef.current;
-    if (!ta) return;
+    if (!ta) {
+      setContent((c) => c + text);
+      return;
+    }
     const start = ta.selectionStart;
     const next = content.slice(0, start) + text + content.slice(start);
     setContent(next);
     requestAnimationFrame(() => {
       ta.focus();
       ta.selectionStart = ta.selectionEnd = start + text.length;
+    });
+  }
+
+  function setHeadingLevel(level: number) {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const lineStart = content.lastIndexOf("\n", start - 1) + 1;
+    let lineEnd = content.indexOf("\n", start);
+    if (lineEnd === -1) lineEnd = content.length;
+    const line = content.slice(lineStart, lineEnd).replace(/^#{1,6}\s+/, "");
+    const prefix = level > 0 ? "#".repeat(level) + " " : "";
+    const next = content.slice(0, lineStart) + prefix + line + content.slice(lineEnd);
+    setContent(next);
+    requestAnimationFrame(() => {
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = lineStart + prefix.length + line.length;
+    });
+  }
+
+  function goToHeading(lineIndex: number) {
+    if (activeView !== "edit") setActiveView("edit");
+    requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const lines = content.split("\n");
+      let offset = 0;
+      for (let i = 0; i < lineIndex; i++) offset += lines[i].length + 1;
+      ta.focus();
+      ta.setSelectionRange(offset, offset + (lines[lineIndex]?.length ?? 0));
+      const lineHeight = 22;
+      ta.scrollTop = Math.max(0, (lineIndex - 3) * lineHeight);
     });
   }
 
@@ -200,493 +526,738 @@ export default function PostEditor({
     }
   }
 
-  const handleAddFaq = () => {
-    setFaqs([...faqs, { q: "", a: "" }]);
+  /* ---- FAQ ---- */
+  const addFaq = () => setFaqs((c) => [...c, { q: "", a: "" }]);
+  const removeFaq = (i: number) => {
+    if (!window.confirm("Remove this FAQ?")) return;
+    setFaqs((c) => c.filter((_, idx) => idx !== i));
   };
+  const updateFaq = (i: number, key: "q" | "a", val: string) =>
+    setFaqs((c) => c.map((f, idx) => (idx === i ? { ...f, [key]: val } : f)));
 
-  const handleRemoveFaq = (index: number) => {
-    setFaqs(faqs.filter((_, i) => i !== index));
-  };
+  /* ---- Derived button model ---- */
+  const scheduledSelected = desiredStatus === "scheduled";
+  const primaryIntent = desiredStatus === "draft" ? (isPublished ? "unpublish" : "save") : "publish";
+  const primaryLabel = pending
+    ? "Saving…"
+    : desiredStatus === "draft"
+      ? isPublished
+        ? "Unpublish"
+        : "Save draft"
+      : scheduledSelected
+        ? "Schedule"
+        : isPublished
+          ? "Update"
+          : "Publish";
+  const saveLabel = isDirty ? "Unsaved changes" : lastSavedAt ? `Saved ${timeAgo(lastSavedAt)}` : "All changes saved";
 
-  const handleUpdateFaq = (index: number, key: "q" | "a", val: string) => {
-    setFaqs(faqs.map((faq, i) => (i === index ? { ...faq, [key]: val } : faq)));
-  };
+  /* ---- Shared class fragments ---- */
+  const tbBtn =
+    "flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  const fieldLabel = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-zinc-400";
+  const fieldInput =
+    "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15";
 
-  const tbBtn = "p-1.5 hover:bg-zinc-150 rounded transition text-zinc-600 text-xs font-bold font-mono outline-none";
-  const fileDateStr = publishDate || new Date().toISOString().slice(0, 10);
-  const localFilePath = `content/${post?.type || "blog"}/${fileDateStr}-${slug || "untitled"}.md`;
-  const previewLiveUrl = `https://bulkmessagesender.com/blog/${slug || "untitled"}`;
+  /* ------------------------------------------------------------------------ */
+  /*  Right panel (Post / SEO)                                                 */
+  /* ------------------------------------------------------------------------ */
+
+  const settingsPanel = (
+    <div className="space-y-6">
+      {/* Tabs */}
+      <div className="flex rounded-lg bg-zinc-100 p-1 text-sm font-semibold">
+        {(["post", "seo"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setPanel(t)}
+            className={cx(
+              "flex-1 rounded-md py-1.5 capitalize transition-colors",
+              panel === t ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800",
+            )}
+          >
+            {t === "seo" ? "SEO" : "Post"}
+          </button>
+        ))}
+      </div>
+
+      {panel === "post" && (
+        <div className="space-y-6">
+          {/* Featured image */}
+          <div>
+            <h4 className={fieldLabel}>Featured image</h4>
+            {cover ? (
+              <div className="group relative overflow-hidden rounded-xl border border-zinc-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cover} alt="Cover" className="h-36 w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2 bg-gradient-to-t from-black/60 to-transparent p-2">
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-zinc-800 transition hover:bg-white"
+                  >
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.confirm("Remove the cover image?") && setCover("")}
+                    className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-zinc-700 transition hover:bg-white"
+                  >
+                    <Icon name="trash" className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <input form={editorFormId} type="hidden" name="coverImage" value={cover} />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                className="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/60 px-4 py-6 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-400 shadow-sm">
+                  <Icon name="upload" className="h-[18px] w-[18px]" />
+                </span>
+                <span className="mt-1 text-xs font-semibold text-zinc-600">Upload cover image</span>
+                <span className="text-[11px] text-zinc-400">JPEG, PNG, WebP — max 5MB</span>
+              </button>
+            )}
+            <input ref={coverInputRef} type="file" accept="image/*" hidden onChange={onCoverUpload} />
+            {uploadError && (
+              <p className="mt-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-600">
+                {uploadError}
+              </p>
+            )}
+          </div>
+
+          {/* Category */}
+          <div>
+            <h4 className={fieldLabel}>Category</h4>
+            <select
+              form={editorFormId}
+              name="type"
+              value={postType}
+              onChange={(e) => setPostType(e.target.value)}
+              className={fieldInput}
+            >
+              {TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Tags */}
+          <div>
+            <h4 className={fieldLabel}>Tags</h4>
+            {tags.trim() && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {tags
+                  .split(",")
+                  .map((t) => t.trim())
+                  .filter(Boolean)
+                  .map((t, i) => (
+                    <span key={`${t}-${i}`} className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      {t}
+                    </span>
+                  ))}
+              </div>
+            )}
+            <input
+              form={editorFormId}
+              name="tags"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="comma, separated, tags"
+              className={fieldInput}
+            />
+          </div>
+
+          {/* Author (display only) */}
+          <div>
+            <h4 className={fieldLabel}>Author</h4>
+            <input
+              type="text"
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="Defaults to your account name"
+              className={fieldInput}
+            />
+          </div>
+
+          {/* Status */}
+          <div>
+            <h4 className={fieldLabel}>Status</h4>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(["draft", "scheduled", "published"] as DesiredStatus[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    setDesiredStatus(s);
+                    if (s === "published") setPublishDate(new Date().toISOString().slice(0, 10));
+                  }}
+                  className={cx(
+                    "rounded-lg border px-2 py-2 text-xs font-semibold capitalize transition-colors",
+                    desiredStatus === s
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                      : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-700",
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Publish date */}
+          <div>
+            <h4 className={fieldLabel}>{scheduledSelected ? "Publish date (future)" : "Publish date"}</h4>
+            <input
+              form={editorFormId}
+              type="date"
+              name="publishDate"
+              value={publishDate}
+              onChange={(e) => setPublishDate(e.target.value)}
+              className={fieldInput}
+            />
+            {scheduledSelected && (
+              <p className="mt-1.5 text-[11px] text-zinc-400">Goes live automatically when the date passes.</p>
+            )}
+          </div>
+
+          {/* Excerpt */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Excerpt</h4>
+              <span className={cx("text-[11px] tabular-nums", excerpt.length > 160 ? "text-red-500" : "text-zinc-400")}>
+                {excerpt.length}/160
+              </span>
+            </div>
+            <textarea
+              form={editorFormId}
+              name="excerpt"
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
+              rows={3}
+              placeholder="Short summary shown on cards and in search results…"
+              className={cx(fieldInput, "resize-none")}
+            />
+          </div>
+        </div>
+      )}
+
+      {panel === "seo" && (
+        <div className="space-y-6">
+          {/* SEO analysis */}
+          <div className="rounded-xl border border-zinc-200 bg-white p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Icon name="target" className="h-4 w-4 text-zinc-400" />
+                <h4 className="text-sm font-bold text-zinc-800">SEO analysis</h4>
+              </div>
+              <span
+                className={cx(
+                  "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                  seo.tone === "emerald" ? "bg-emerald-50 text-emerald-700" : seo.tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600",
+                )}
+              >
+                {seo.rating}
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+              <div
+                className={cx(
+                  "h-full rounded-full transition-all duration-300",
+                  seo.tone === "emerald" ? "bg-emerald-500" : seo.tone === "amber" ? "bg-amber-500" : "bg-red-500",
+                )}
+                style={{ width: `${(seo.score / seo.total) * 100}%` }}
+              />
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {seo.checks.map((c) => (
+                <li key={c.label} className="flex items-center gap-2 text-xs">
+                  <span
+                    className={cx(
+                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
+                      c.ok ? "bg-emerald-100 text-emerald-600" : "bg-zinc-100 text-zinc-300",
+                    )}
+                  >
+                    <Icon name="check" className="h-3 w-3" strokeWidth={2.5} />
+                  </span>
+                  <span className={c.ok ? "text-zinc-600" : "text-zinc-400"}>{c.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Meta title */}
+          <div>
+            <h4 className={fieldLabel}>Meta title</h4>
+            <input
+              form={editorFormId}
+              name="metaTitle"
+              value={metaTitle}
+              onChange={(e) => setMetaTitle(e.target.value)}
+              placeholder={title || "Custom title for search engines"}
+              className={fieldInput}
+            />
+          </div>
+
+          {/* Meta description */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Meta description</h4>
+              <span className={cx("text-[11px] tabular-nums", metaDescription.length > 160 ? "text-red-500" : "text-zinc-400")}>
+                {metaDescription.length}/160
+              </span>
+            </div>
+            <textarea
+              form={editorFormId}
+              name="metaDescription"
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              rows={3}
+              placeholder="One or two sentences for Google results…"
+              className={cx(fieldInput, "resize-none")}
+            />
+          </div>
+
+          {/* Keywords */}
+          <div>
+            <h4 className={fieldLabel}>Focus keywords</h4>
+            <input
+              form={editorFormId}
+              name="keywords"
+              value={keywords}
+              onChange={(e) => setKeywords(e.target.value)}
+              placeholder="comma, separated, keyphrases"
+              className={fieldInput}
+            />
+          </div>
+
+          {/* Slug */}
+          <div>
+            <h4 className={fieldLabel}>URL slug</h4>
+            <input
+              form={editorFormId}
+              name="slug"
+              value={displaySlug}
+              onChange={(e) => {
+                setSlugEdited(true);
+                setSlug(clientSlugify(e.target.value));
+              }}
+              className={cx(fieldInput, "font-mono text-xs")}
+            />
+            <p className="mt-1.5 truncate text-[11px] text-zinc-400" title={previewLiveUrl}>
+              {previewLiveUrl}
+            </p>
+          </div>
+
+          {/* Card color */}
+          <div>
+            <h4 className={fieldLabel}>Card accent</h4>
+            <select
+              form={editorFormId}
+              name="cardColor"
+              value={cardColor}
+              onChange={(e) => setCardColor(e.target.value)}
+              className={fieldInput}
+            >
+              <option value="green">Green</option>
+              <option value="dark">Dark</option>
+              <option value="blue">Blue</option>
+              <option value="purple">Purple</option>
+            </select>
+          </div>
+
+          {/* Sub category */}
+          <div>
+            <h4 className={fieldLabel}>Sub category</h4>
+            <input
+              form={editorFormId}
+              name="subCategory"
+              value={subCategory}
+              onChange={(e) => setSubCategory(e.target.value)}
+              className={fieldInput}
+            />
+          </div>
+
+          {/* FAQs */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">FAQs</h4>
+              <span className="text-[10px] font-semibold text-zinc-400">adds schema markup</span>
+            </div>
+            <div className="space-y-2.5">
+              {faqs.map((faq, i) => (
+                <div key={i} className="relative rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
+                  <button
+                    type="button"
+                    onClick={() => removeFaq(i)}
+                    className="absolute right-2 top-2 text-zinc-300 transition-colors hover:text-red-500"
+                  >
+                    <Icon name="x" className="h-3.5 w-3.5" />
+                  </button>
+                  <input
+                    type="text"
+                    value={faq.q}
+                    onChange={(e) => updateFaq(i, "q", e.target.value)}
+                    placeholder={`Question ${i + 1}`}
+                    className="mb-1.5 w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+                  />
+                  <textarea
+                    value={faq.a}
+                    onChange={(e) => updateFaq(i, "a", e.target.value)}
+                    placeholder="Answer…"
+                    rows={2}
+                    className="w-full resize-none rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-emerald-500"
+                  />
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={addFaq}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700"
+            >
+              <Icon name="plus" className="h-3.5 w-3.5" /> Add question
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  /* ------------------------------------------------------------------------ */
+  /*  Render                                                                    */
+  /* ------------------------------------------------------------------------ */
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] -mx-6 -my-8 flex flex-col font-sans">
-      {/* 1. Header Toolbar */}
-      <header className="h-16 border-b border-zinc-200 bg-white px-8 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/dashboard/sites/${siteId}`}
-            className="text-zinc-500 hover:text-zinc-700 text-sm font-semibold flex items-center gap-1.5"
-          >
-            <span>←</span> All posts
-          </Link>
-          <span className="text-zinc-300">|</span>
-          <span className="text-xs font-semibold text-zinc-500 truncate max-w-sm">
-            {post ? `Editing: ${post.title}` : "New Post"}
-          </span>
-        </div>
+    <div className="flex h-screen flex-col bg-[#F7F8FA] font-sans text-zinc-900">
+      {/* ---- Top action bar ---- */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4">
+        <Link
+          href={`/dashboard/sites/${siteId}`}
+          onClick={(e) => {
+            if (!confirmIfDirty()) e.preventDefault();
+          }}
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+        >
+          <Icon name="arrowLeft" className="h-4 w-4" />
+          <span className="hidden sm:inline">All posts</span>
+        </Link>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-3">
+        <span className="hidden h-5 w-px bg-zinc-200 sm:block" />
+
+        <span className="hidden items-center gap-1.5 text-xs font-medium text-zinc-400 sm:flex">
+          <span className={cx("h-1.5 w-1.5 rounded-full", isDirty ? "bg-amber-400" : "bg-emerald-500")} />
+          {saveLabel}
+        </span>
+
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveView(activeView === "edit" ? "preview" : "edit")}
+            className={cx(
+              "flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
+              activeView === "preview" ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100",
+            )}
+          >
+            <Icon name="eye" className="h-4 w-4" />
+            <span className="hidden sm:inline">Preview</span>
+          </button>
+
+          {desiredStatus !== "draft" && (
+            <button
+              type="submit"
+              form={editorFormId}
+              name="intent"
+              value="save"
+              disabled={pending}
+              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
+            >
+              {isPublished ? "Save" : "Save draft"}
+            </button>
+          )}
+
+          <button
+            type="submit"
+            form={editorFormId}
+            name="intent"
+            value={primaryIntent}
+            disabled={pending}
+            className={cx(
+              "flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors disabled:opacity-60",
+              primaryIntent === "unpublish" ? "bg-zinc-700 hover:bg-zinc-800" : "bg-emerald-600 hover:bg-emerald-700",
+            )}
+          >
+            {!pending && primaryIntent === "publish" && <Icon name="cloud" className="h-4 w-4" />}
+            {primaryLabel}
+          </button>
+
           {post && (
             <form action={deletePostAction}>
               <input type="hidden" name="postId" value={post.id} />
               <ConfirmButton
-                message={`Delete this post permanently? This cannot be undone.`}
-                className="bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold px-4 py-2 rounded-lg transition"
+                message="Delete this post permanently? This cannot be undone."
+                pendingText="Deleting…"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600"
               >
-                Delete
+                <Icon name="trash" className="h-4 w-4" />
+                <span className="sr-only">Delete post</span>
               </ConfirmButton>
             </form>
           )}
-
-          <button
-            type="button"
-            onClick={() => setActiveView(activeView === "edit" ? "preview" : "edit")}
-            className="bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold px-4 py-2 rounded-lg transition"
-          >
-            {activeView === "edit" ? "Preview" : "Edit Code"}
-          </button>
-
-          <button
-            type="submit"
-            form="editor-main-form"
-            name="intent"
-            value="save"
-            disabled={pending}
-            className="bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold px-4 py-2 rounded-lg transition"
-          >
-            Save draft
-          </button>
-
-          <button
-            type="submit"
-            form="editor-main-form"
-            name="intent"
-            value="publish"
-            disabled={pending}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition"
-          >
-            {pending ? "Publishing…" : isPublished ? "Update live" : "Publish"}
-          </button>
         </div>
       </header>
 
-      {/* 2. Editor Layout Workspace: Responsive column stacking on mobile/tablet */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
-        {/* LEFT COLUMN: Writing area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
-          <form
-            id="editor-main-form"
-            action={formAction}
-            className="w-full max-w-3xl space-y-6"
-          >
-            <input type="hidden" name="siteId" value={siteId} />
-            <input type="hidden" name="postId" value={post?.id ?? ""} />
-            <input type="hidden" name="faqs" value={JSON.stringify(faqs)} />
-
-            {/* Error/Success banners */}
-            {state.error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs font-semibold">
-                {state.error}
+      {/* ---- Workspace ---- */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        {/* Outline (left) */}
+        {!focusMode && outlineOpen && (
+          <aside className="hidden w-60 shrink-0 flex-col border-r border-zinc-200 bg-white lg:flex lg:overflow-y-auto">
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Outline</h3>
+              <button
+                type="button"
+                onClick={() => setOutlineOpen(false)}
+                className="rounded p-1 text-zinc-300 transition-colors hover:bg-zinc-100 hover:text-zinc-600"
+                title="Hide outline"
+              >
+                <Icon name="panel" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="px-3 pb-2">
+              <div className="relative">
+                <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-300" />
+                <input
+                  value={headingSearch}
+                  onChange={(e) => setHeadingSearch(e.target.value)}
+                  placeholder="Search headings…"
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-2 text-xs outline-none transition-colors focus:border-emerald-500 focus:bg-white"
+                />
               </div>
-            )}
-            {state.ok && state.message && (
-              <div className="bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl text-xs font-semibold">
-                {state.message}
-              </div>
-            )}
-
-            {/* Title Input */}
-            <input
-              name="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Post title..."
-              required
-              className="w-full text-3xl font-extrabold bg-transparent text-zinc-800 border-none outline-none placeholder-zinc-300 py-2 focus:ring-0"
-            />
-
-            {/* Editor vs Preview switch */}
-            {activeView === "edit" ? (
-              <div className="border border-zinc-200 bg-white rounded-xl shadow-sm overflow-hidden">
-                {/* Editor Rich Toolbar */}
-                <div className="flex flex-wrap items-center gap-1 border-b border-zinc-200 bg-zinc-50 px-3 py-2">
-                  <button type="button" className={tbBtn} onClick={() => surround("**")} title="Bold">
-                    B
-                  </button>
-                  <button type="button" className={`${tbBtn} italic`} onClick={() => surround("*")} title="Italic">
-                    I
-                  </button>
-                  <button type="button" className={tbBtn} onClick={() => prefixLine("## ")} title="Heading">
-                    H2
-                  </button>
-                  <button type="button" className={tbBtn} onClick={() => prefixLine("- ")} title="List">
-                    • List
-                  </button>
-                  <button type="button" className={tbBtn} onClick={() => prefixLine("> ")} title="Quote">
-                    ❝
-                  </button>
-                  <button type="button" className={tbBtn} onClick={() => surround("`")} title="Code">
-                    {"</>"}
-                  </button>
-                  <button type="button" className={tbBtn} onClick={() => insert("[text](https://)")} title="Link">
-                    🔗
-                  </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto px-2 pb-3">
+              {filteredOutline.length === 0 ? (
+                <p className="px-2 py-6 text-center text-xs text-zinc-400">
+                  {outline.length === 0 ? "Add ## headings to build an outline." : "No matching headings."}
+                </p>
+              ) : (
+                filteredOutline.map((h, i) => (
                   <button
+                    key={`${h.line}-${i}`}
                     type="button"
-                    className={tbBtn}
-                    onClick={() => contentImgRef.current?.click()}
-                    title="Insert image"
-                    disabled={uploading}
+                    onClick={() => goToHeading(h.line)}
+                    style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
+                    className="block w-full truncate rounded-md py-1.5 pr-2 text-left text-xs text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                    title={h.text}
                   >
-                    {uploading ? "Uploading…" : "🖼 Image"}
+                    {h.text}
                   </button>
-                  <input
-                    ref={contentImgRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={onContentImage}
-                  />
-                  <div className="ml-auto text-[10px] text-zinc-400 font-bold">
-                    {words} words · {readingTime} min read
-                  </div>
-                </div>
+                ))
+              )}
+            </nav>
+            <div className="border-t border-zinc-100 p-2">
+              <button
+                type="button"
+                onClick={() => insert("\n## New heading\n")}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700"
+              >
+                <Icon name="plus" className="h-3.5 w-3.5" /> Add heading
+              </button>
+            </div>
+          </aside>
+        )}
 
-                {/* Editor Textarea */}
-                <div className="relative">
+        {/* Editor (center) */}
+        <main className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
+          <div className="flex-1 lg:overflow-y-auto">
+            <form
+              id={editorFormId}
+              action={formAction}
+              onSubmit={handleEditorSubmit}
+              className={cx("mx-auto w-full px-4 py-6 sm:px-8", focusMode ? "max-w-3xl" : "max-w-3xl")}
+            >
+              <input type="hidden" name="siteId" value={siteId} />
+              <input type="hidden" name="postId" value={post?.id ?? ""} />
+              <input type="hidden" name="faqs" value={JSON.stringify(completedFaqs)} />
+
+              {!focusMode && !outlineOpen && (
+                <button
+                  type="button"
+                  onClick={() => setOutlineOpen(true)}
+                  className="mb-4 hidden items-center gap-1.5 text-xs font-semibold text-zinc-400 transition-colors hover:text-zinc-700 lg:flex"
+                >
+                  <Icon name="panel" className="h-3.5 w-3.5" /> Show outline
+                </button>
+              )}
+
+              {state.error && (
+                <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                  {state.error}
+                </div>
+              )}
+              {state.ok && state.message && (
+                <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+                  {state.message}
+                </div>
+              )}
+
+              {/* Title + subtitle */}
+              <input
+                name="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Post title"
+                required
+                className="w-full bg-transparent text-3xl font-bold leading-tight tracking-tight text-zinc-900 outline-none placeholder:text-zinc-300 sm:text-[34px]"
+              />
+              <input
+                value={excerpt}
+                onChange={(e) => setExcerpt(e.target.value)}
+                placeholder="Write a short subtitle for your readers…"
+                className="mt-2 w-full bg-transparent text-base text-zinc-500 outline-none placeholder:text-zinc-300"
+              />
+
+              {/* Editor / preview */}
+              {activeView === "edit" ? (
+                <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/[0.03]">
+                  {/* Toolbar */}
+                  <div className="flex flex-wrap items-center gap-0.5 border-b border-zinc-100 bg-white px-2 py-1.5">
+                    <select
+                      onChange={(e) => {
+                        setHeadingLevel(Number(e.target.value));
+                        e.target.selectedIndex = 0;
+                      }}
+                      className="mr-1 h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs font-semibold text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-emerald-500"
+                      title="Text style"
+                      defaultValue=""
+                    >
+                      <option value="" disabled>
+                        Paragraph
+                      </option>
+                      <option value="0">Paragraph</option>
+                      <option value="1">Heading 1</option>
+                      <option value="2">Heading 2</option>
+                      <option value="3">Heading 3</option>
+                    </select>
+                    <button type="button" title="Bold" onClick={() => surround("**")} className={cx(tbBtn, "font-serif text-sm font-bold")}>
+                      B
+                    </button>
+                    <button type="button" title="Italic" onClick={() => surround("*")} className={cx(tbBtn, "font-serif text-sm font-bold italic")}>
+                      I
+                    </button>
+                    <button type="button" title="Strikethrough" onClick={() => surround("~~")} className={cx(tbBtn, "font-serif text-sm font-bold line-through")}>
+                      S
+                    </button>
+                    <button type="button" title="Inline code" onClick={() => surround("`")} className={tbBtn}>
+                      <Icon name="code" className="h-4 w-4" />
+                    </button>
+                    <span className="mx-1 h-5 w-px bg-zinc-200" />
+                    <button type="button" title="Bulleted list" onClick={() => prefixLine("- ")} className={tbBtn}>
+                      <Icon name="listBullet" className="h-4 w-4" />
+                    </button>
+                    <button type="button" title="Numbered list" onClick={() => prefixLine("1. ")} className={tbBtn}>
+                      <Icon name="listOrdered" className="h-4 w-4" />
+                    </button>
+                    <button type="button" title="Quote" onClick={() => prefixLine("> ")} className={tbBtn}>
+                      <Icon name="quote" className="h-4 w-4" />
+                    </button>
+                    <span className="mx-1 h-5 w-px bg-zinc-200" />
+                    <button type="button" title="Link" onClick={() => surround("[", "](https://)", "link text")} className={tbBtn}>
+                      <Icon name="link" className="h-4 w-4" />
+                    </button>
+                    <button type="button" title="Insert image" disabled={uploading} onClick={() => contentImgRef.current?.click()} className={tbBtn}>
+                      <Icon name="image" className="h-4 w-4" />
+                    </button>
+                    <button type="button" title="Table" onClick={() => insert("\n\n| Column | Column |\n| --- | --- |\n| Cell | Cell |\n\n")} className={tbBtn}>
+                      <Icon name="table" className="h-4 w-4" />
+                    </button>
+                    <button type="button" title="Divider" onClick={() => insert("\n\n---\n\n")} className={tbBtn}>
+                      <Icon name="minus" className="h-4 w-4" />
+                    </button>
+                    <input ref={contentImgRef} type="file" accept="image/*" hidden onChange={onContentImage} />
+                    <span className="ml-auto pr-1 text-[11px] font-medium text-zinc-400">
+                      {uploading ? "Uploading…" : `${words} words`}
+                    </span>
+                  </div>
                   <textarea
                     ref={textareaRef}
                     name="content"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    placeholder="# Heading&#10;&#10;Write content in Markdown format..."
-                    className="w-full h-[32rem] p-6 outline-none border-none resize-none font-mono text-sm leading-relaxed text-zinc-700 bg-white"
+                    placeholder="Start writing in Markdown…&#10;&#10;## A section heading&#10;&#10;Your story goes here."
+                    className="min-h-[52vh] w-full resize-none border-none bg-white p-5 font-mono text-[13.5px] leading-relaxed text-zinc-700 outline-none sm:p-6 lg:min-h-[calc(100vh-15rem)]"
                   />
                 </div>
-              </div>
-            ) : (
-              <div className="border border-zinc-200 bg-white rounded-xl shadow-sm p-8 min-h-[35rem] overflow-y-auto">
-                {cover && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={cover}
-                    alt=""
-                    className="w-full h-auto object-cover max-h-72 rounded-xl mb-6 shadow-sm"
-                  />
+              ) : (
+                <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/[0.03] sm:p-10">
+                  {cover && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={cover} alt="" className="mb-6 max-h-80 w-full rounded-xl object-cover" />
+                  )}
+                  <h1 className="text-3xl font-bold leading-tight tracking-tight text-zinc-900">{title || "Untitled post"}</h1>
+                  {excerpt && <p className="mt-2 text-lg text-zinc-500">{excerpt}</p>}
+                  <div className="prose-body mt-6 text-[15px] text-zinc-700" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  {completedFaqs.length > 0 && (
+                    <section className="mt-10 border-t border-zinc-100 pt-6">
+                      <h2 className="mb-3 text-xl font-bold text-zinc-800">FAQs</h2>
+                      <div className="space-y-2">
+                        {completedFaqs.map((faq, i) => (
+                          <details key={`${faq.q}-${i}`} className="rounded-lg border border-zinc-200 bg-zinc-50">
+                            <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-zinc-800">{faq.q}</summary>
+                            <p className="px-4 pb-4 text-sm text-zinc-600">{faq.a}</p>
+                          </details>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              )}
+            </form>
+          </div>
+
+          {/* Bottom status bar */}
+          <div className="flex shrink-0 items-center justify-between border-t border-zinc-200 bg-white px-4 py-2 text-[11px] font-medium text-zinc-400 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums">{words} words</span>
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden tabular-nums sm:inline">{readingTime} min read</span>
+              <span>·</span>
+              <span className="capitalize text-zinc-500">{desiredStatus}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveView(activeView === "edit" ? "preview" : "edit")}
+                className="rounded-md px-2 py-1 font-semibold transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                {activeView === "edit" ? "Preview" : "Markdown"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFocusMode((v) => !v)}
+                className={cx(
+                  "flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold transition-colors",
+                  focusMode ? "bg-emerald-50 text-emerald-700" : "hover:bg-zinc-100 hover:text-zinc-700",
                 )}
-                <h1 className="text-3xl font-extrabold text-zinc-800 mb-4">{title || "Untitled Post"}</h1>
-                <div 
-                  className="prose-preview text-zinc-700 text-sm leading-relaxed space-y-4" 
-                  dangerouslySetInnerHTML={{ __html: previewHtml }} 
-                />
-              </div>
-            )}
-          </form>
-        </div>
-
-        {/* RIGHT COLUMN: Settings panel - responsive width & borders */}
-        <aside className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-white overflow-y-auto shrink-0 p-5 space-y-5">
-          
-          {/* COVER IMAGE CARD */}
-          <div className="space-y-2 border-b border-zinc-100 pb-5">
-            <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Cover Image</h4>
-            {cover ? (
-              <div className="relative rounded-lg overflow-hidden group border border-zinc-200 shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cover} alt="Cover image" className="w-full h-32 object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setCover("")}
-                  className="absolute top-2 right-2 bg-zinc-900/80 hover:bg-zinc-900 text-white rounded-full h-6 w-6 flex items-center justify-center font-bold text-xs"
-                >
-                  ×
-                </button>
-                <input type="hidden" name="coverImage" value={cover} />
-              </div>
-            ) : (
-              <div
-                onClick={() => coverInputRef.current?.click()}
-                className="border-2 border-dashed border-zinc-200 rounded-lg p-6 text-center cursor-pointer hover:bg-zinc-50 transition"
+                title="Focus mode"
               >
-                <span className="text-xl block mb-1">📤</span>
-                <span className="text-[10px] font-bold text-zinc-500 block">Drop image or click to upload</span>
-                <span className="text-[9px] text-zinc-400 mt-0.5 block">JPEG, PNG, WebP — max 10MB</span>
-                <input
-                  ref={coverInputRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={onCoverUpload}
-                />
-              </div>
-            )}
-
-            {/* Alt text field */}
-            <div className="mt-3">
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Alt text</label>
-              <input
-                type="text"
-                value={altText}
-                onChange={(e) => setAltText(e.target.value)}
-                placeholder="Describe image for accessibility"
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg outline-none focus:border-emerald-500 transition"
-              />
+                <Icon name="maximize" className="h-3.5 w-3.5" />
+                Focus
+              </button>
             </div>
           </div>
+        </main>
 
-          {/* SETTINGS CARD */}
-          <div className="space-y-3 border-b border-zinc-100 pb-5">
-            <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Settings</h4>
-            
-            {/* Section dropdown */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Section</label>
-              <select
-                name="type"
-                defaultValue={post?.type ?? "blog"}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              >
-                {TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Publish Date */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Date</label>
-              <input
-                type="date"
-                name="publishDate"
-                value={publishDate}
-                onChange={(e) => setPublishDate(e.target.value)}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Card Color dropdown */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Card Color</label>
-              <select
-                name="cardColor"
-                value={cardColor}
-                onChange={(e) => setCardColor(e.target.value)}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              >
-                <option value="green">Green</option>
-                <option value="dark">Dark</option>
-                <option value="blue">Blue</option>
-                <option value="purple">Purple</option>
-              </select>
-            </div>
-
-            {/* Author */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Author</label>
-              <input
-                type="text"
-                name="author"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Sub Category */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Sub Category</label>
-              <input
-                type="text"
-                name="subCategory"
-                value={subCategory}
-                onChange={(e) => setSubCategory(e.target.value)}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Read Time */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Read Time</label>
-              <input
-                type="text"
-                readOnly
-                value={`${readingTime} min read`}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-100 outline-none text-zinc-500 cursor-not-allowed"
-              />
-            </div>
-
-            {/* Tags */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Tags</label>
-              <input
-                type="text"
-                name="tags"
-                defaultValue={post?.tags ?? ""}
-                placeholder="tag1, tag2"
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* URL Slug */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">URL Slug</label>
-              <input
-                type="text"
-                name="slug"
-                value={slug}
-                onChange={(e) => setSlug(clientSlugify(e.target.value))}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Draft Checkbox */}
-            <div className="flex items-center gap-2 pt-2">
-              <input
-                type="checkbox"
-                name="draftHidden"
-                id="draftHidden"
-                defaultChecked={post?.status === "draft"}
-                className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500"
-              />
-              <label htmlFor="draftHidden" className="text-xs text-zinc-600 font-bold select-none cursor-pointer">
-                Draft (hidden from site)
-              </label>
-            </div>
-          </div>
-
-          {/* SEO & META CARD */}
-          <div className="space-y-3 border-b border-zinc-100 pb-5">
-            <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">SEO & Meta</h4>
-            
-            {/* Meta Description */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Meta Description</label>
-              <textarea
-                name="metaDescription"
-                value={metaDescription}
-                onChange={(e) => setMetaDescription(e.target.value)}
-                placeholder="One or two sentences for Google results..."
-                rows={2}
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Meta Title */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Meta Title</label>
-              <input
-                type="text"
-                name="metaTitle"
-                value={metaTitle}
-                onChange={(e) => setMetaTitle(e.target.value)}
-                placeholder="Custom title for Google"
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-
-            {/* Keywords */}
-            <div>
-              <label className="text-[10px] font-bold text-zinc-500 block mb-1">Keywords</label>
-              <input
-                type="text"
-                name="keywords"
-                value={keywords}
-                onChange={(e) => setKeywords(e.target.value)}
-                placeholder="comma, separated, keyphrases"
-                className="w-full text-xs p-2 border border-zinc-200 rounded-lg bg-zinc-50 outline-none focus:border-emerald-500 transition"
-              />
-            </div>
-          </div>
-
-          {/* FAQS CARD */}
-          <div className="space-y-3 border-b border-zinc-100 pb-5">
-            <div className="flex justify-between items-center">
-              <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">FAQs</h4>
-              <span className="text-[9px] text-zinc-400 font-bold">adds Schema markup</span>
-            </div>
-
-            <div className="space-y-3">
-              {faqs.map((faq, i) => (
-                <div key={i} className="border border-zinc-200 rounded-lg p-3 bg-zinc-50/50 space-y-2 relative group/faq">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFaq(i)}
-                    className="absolute top-1 right-2 text-zinc-400 hover:text-zinc-600 font-bold text-xs"
-                  >
-                    ×
-                  </button>
-                  <div>
-                    <label className="text-[9px] font-bold text-zinc-400 block mb-0.5">Q{i + 1}</label>
-                    <input
-                      type="text"
-                      value={faq.q}
-                      onChange={(e) => handleUpdateFaq(i, "q", e.target.value)}
-                      placeholder="Question..."
-                      className="w-full text-xs p-1.5 border border-zinc-200 rounded-md bg-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] font-bold text-zinc-400 block mb-0.5">A{i + 1}</label>
-                    <textarea
-                      value={faq.a}
-                      onChange={(e) => handleUpdateFaq(i, "a", e.target.value)}
-                      placeholder="Answer..."
-                      rows={2}
-                      className="w-full text-xs p-1.5 border border-zinc-200 rounded-md bg-white outline-none"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddFaq}
-              className="w-full py-2 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 border border-zinc-200 border-dashed rounded-lg text-xs font-bold transition outline-none"
-            >
-              + Add FAQ
-            </button>
-          </div>
-
-          {/* WHERE IT GOES CARD */}
-          <div className="space-y-2 pb-8">
-            <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Where it goes</h4>
-            <div>
-              <span className="text-[9px] font-bold text-zinc-400 block mb-0.5">File</span>
-              <code className="text-[10px] text-zinc-500 bg-zinc-50 border border-zinc-150 p-2 rounded-md block font-mono overflow-x-auto select-all">
-                {localFilePath}
-              </code>
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-bold text-zinc-400 block mb-0.5">Live URL</span>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(previewLiveUrl)}
-                  className="text-[9px] text-emerald-600 hover:text-emerald-700 font-bold"
-                >
-                  Copy
-                </button>
-              </div>
-              <code className="text-[10px] text-emerald-700 bg-emerald-50/50 border border-emerald-100 p-2 rounded-md block font-mono overflow-x-auto select-all">
-                {previewLiveUrl}
-              </code>
-            </div>
-          </div>
-
-        </aside>
+        {/* Settings (right) */}
+        {!focusMode && (
+          <aside className="w-full shrink-0 border-t border-zinc-200 bg-[#FCFCFD] p-4 sm:p-5 lg:w-[340px] lg:border-l lg:border-t-0 lg:overflow-y-auto">
+            {settingsPanel}
+          </aside>
+        )}
       </div>
     </div>
   );

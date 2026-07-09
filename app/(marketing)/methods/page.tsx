@@ -57,7 +57,7 @@ export default function MethodsHub() {
               </span>
               <h3 className="text-xl font-bold text-white mb-2">Reverse Proxy Rewrites</h3>
               <p className="text-sm leading-relaxed text-zinc-500 mb-6">
-                Map `/blog` directly to EmbedCMS's server-rendered pages using Vercel `vercel.json` rewrites or Nginx redirects. Best for search engine crawlability.
+                Map `/blog` directly to EmbedCMS&apos;s server-rendered pages using Vercel `vercel.json` rewrites or Nginx redirects. Best for search engine crawlability.
               </p>
             </div>
             <Link href="/methods/reverse-proxy" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition">

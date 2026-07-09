@@ -13,11 +13,29 @@ import {
   requireSuperAdmin,
 } from "./auth";
 import { generatePublicKey, slugify } from "./keys";
+import { parseFaqs } from "./content";
 import type { FormState } from "./types";
 
-const POST_TYPES = ["blog", "article", "case-study", "resource"];
+const POST_TYPES = ["blog", "article", "case-study", "help-center", "resource"];
 
-async function triggerWebhook(siteId: string, event: "post.saved" | "post.deleted", post: any) {
+type WebhookPost = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string;
+  coverImage: string | null;
+  type: string;
+  status: string;
+  tags: string | null;
+  publishedAt: Date | null;
+};
+
+async function triggerWebhook(
+  siteId: string,
+  event: "post.saved" | "post.deleted",
+  post: WebhookPost
+) {
   try {
     const site = await prisma.site.findUnique({
       where: { id: siteId },
@@ -227,7 +245,7 @@ export async function savePostAction(
     cardColor: String(formData.get("cardColor") ?? "green"),
     subCategory: String(formData.get("subCategory") ?? "Tutorial").trim(),
     keywords: String(formData.get("keywords") ?? "").trim(),
-    faqs: String(formData.get("faqs") ?? "[]"),
+    faqs: JSON.stringify(parseFaqs(String(formData.get("faqs") ?? "[]"))),
   };
 
   // Optional scheduled publish date (datetime-local). A future date means the
@@ -432,4 +450,3 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
     return { ok: false, error: `Failed to connect to "${targetUrl}" — ${msg}` };
   }
 }
-

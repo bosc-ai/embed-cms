@@ -22,7 +22,7 @@ export default function About() {
             <strong className="text-white">EmbedCMS</strong> solves this problem by offering a lightweight, extremely flexible headless CMS. You get a distraction-free text editor to write content, and a simple copy-paste script tag to display your feed instantly.
           </p>
           <p>
-            Whether you are a developer looking for JSON endpoints or a creator needing a quick widget, EmbedCMS is designed to blend perfectly with your website's layouts in seconds.
+            Whether you are a developer looking for JSON endpoints or a creator needing a quick widget, EmbedCMS is designed to blend perfectly with your website&apos;s layouts in seconds.
           </p>
         </div>
       </div>

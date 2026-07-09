@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
+import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function AdminLayout({
   children,
@@ -29,7 +30,13 @@ export default async function AdminLayout({
             </Link>
             <span className="hidden text-zinc-500 sm:inline">{user.email}</span>
             <form action={logoutAction}>
-              <button className="btn btn-secondary btn-sm">Log out</button>
+              <ConfirmButton
+                message="Are you sure you want to log out?"
+                pendingText="Logging out…"
+                className="btn btn-secondary btn-sm"
+              >
+                Log out
+              </ConfirmButton>
             </form>
           </div>
         </div>

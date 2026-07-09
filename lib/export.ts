@@ -4,6 +4,7 @@ import JSZip from "jszip";
 import { prisma } from "./db";
 import { renderMarkdown } from "./markdown";
 import {
+  parseFaqs,
   readingTimeMinutes,
   tagsToArray,
   escapeXml,
@@ -14,6 +15,7 @@ const TYPE_LABELS: Record<string, string> = {
   blog: "Blog",
   article: "Article",
   "case-study": "Case study",
+  "help-center": "Help center",
   resource: "Resource",
 };
 
@@ -28,6 +30,7 @@ type ExportPost = {
   tags: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
+  faqs: string;
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -124,6 +127,7 @@ export async function buildSiteExport(
           tags: tagsToArray(p.tags),
           metaTitle: p.metaTitle,
           metaDescription: p.metaDescription,
+          faqs: parseFaqs(p.faqs),
           publishedAt: p.publishedAt,
           createdAt: p.createdAt,
           updatedAt: p.updatedAt,
@@ -174,6 +178,12 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .content blockquote{border-left:3px solid #cbd5e1;padding-left:1rem;color:#475569}
 .content pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto;font-size:.9em}
 .content :not(pre)>code{background:#e2e8f0;padding:.1em .35em;border-radius:4px;font-size:.9em}
+.faqs{margin-top:36px;border-top:1px solid #e2e8f0;padding-top:24px}
+.faqs h2{font-size:22px;margin:0 0 14px}
+.faq{border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin:10px 0;overflow:hidden}
+.faq summary{cursor:pointer;font-weight:700;padding:14px 16px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{color:#475569;margin:0;padding:0 16px 16px}
 footer{border-top:1px solid #e2e8f0;padding:24px 0;color:#94a3b8;font-size:13px}
 `;
 
@@ -182,6 +192,7 @@ function htmlShell(opts: {
   description: string;
   accent: string;
   body: string;
+  head?: string;
 }): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -193,6 +204,7 @@ function htmlShell(opts: {
 <meta property="og:title" content="${esc(opts.title)}">
 <meta property="og:description" content="${esc(opts.description)}">
 <meta property="og:type" content="article">
+${opts.head ?? ""}
 <style>:root{--accent:${esc(opts.accent)}}${BASE_CSS}</style>
 </head>
 <body>
@@ -218,6 +230,45 @@ function postPage(
   siteName: string
 ): string {
   const tags = tagsToArray(p.tags);
+  const faqs = parseFaqs(p.faqs);
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: p.title,
+        description: p.metaDescription || p.excerpt || undefined,
+        image: cover || undefined,
+        datePublished: p.publishedAt ? p.publishedAt.toISOString() : undefined,
+        dateModified: p.updatedAt.toISOString(),
+        author: { "@type": "Person", name: author },
+        publisher: { "@type": "Organization", name: siteName },
+      },
+      ...(faqs.length
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: faqs.map((faq) => ({
+                "@type": "Question",
+                name: faq.q,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: faq.a,
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+  const faqHtml = faqs.length
+    ? `<section class="faqs"><h2>FAQs</h2>${faqs
+        .map(
+          (faq) =>
+            `<details class="faq"><summary>${esc(faq.q)}</summary><p>${esc(faq.a)}</p></details>`
+        )
+        .join("")}</section>`
+    : "";
   const body = `
 <div class="wrap">
   <div class="site-head"><a href="../index.html">${esc(siteName)}</a></div>
@@ -229,6 +280,7 @@ function postPage(
     ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
     ${cover ? `<img class="cover" src="${esc(cover)}" alt="">` : ""}
     <div class="content">${contentHtml}</div>
+    ${faqHtml}
   </article>
   <footer>${esc(siteName)} · Published with EmbedCMS · This copy is yours to host anywhere.</footer>
 </div>`;
@@ -237,6 +289,7 @@ function postPage(
     description: p.metaDescription || p.excerpt || "",
     accent,
     body,
+    head: `<script type="application/ld+json">${jsonForHtml(schema)}</script>`,
   });
 }
 
@@ -382,6 +435,10 @@ function esc(s: string | null | undefined): string {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)
   );
+}
+
+function jsonForHtml(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 function fmtDate(d: Date): string {

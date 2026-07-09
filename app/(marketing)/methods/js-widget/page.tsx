@@ -53,12 +53,12 @@ export default function JsWidgetGuide() {
           <div className="space-y-6 text-zinc-400 leading-relaxed text-sm">
             <h2 className="text-xl font-bold text-white">How it Works</h2>
             <p>
-              The widget loads a small, performance-optimized JavaScript file (`embed.js`) that queries the public REST API and builds an interactive blog grid directly inside your page's DOM. 
+              The widget loads a small, performance-optimized JavaScript file (`embed.js`) that queries the public REST API and builds an interactive blog grid directly inside your page&apos;s DOM.
             </p>
 
             <h2 className="text-xl font-bold text-white pt-4">Configuration Attributes</h2>
             <ul className="space-y-3">
-              <li><strong>data-site</strong>: Your site's unique Public API Key (found in site settings).</li>
+              <li><strong>data-site</strong>: Your site&apos;s unique Public API Key (found in site settings).</li>
               <li><strong>data-target</strong>: CSS selector of the container element where the blog should render (e.g. `#embedcms-content`).</li>
               <li><strong>data-theme</strong>: Set layout color scheme: `light`, `dark`, or `auto` (detects user OS preference).</li>
               <li><strong>data-accent</strong>: Hex color override for active badges, links, and search focus states (e.g. `#10b981`).</li>

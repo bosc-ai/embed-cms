@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { blogUrls } from "@/lib/blog";
+import { originFromHeaders } from "@/lib/reqUrl";
 import PostEditor from "@/components/PostEditor";
 
 export default async function NewPostPage({
@@ -13,9 +15,15 @@ export default async function NewPostPage({
 
   const site = await prisma.site.findFirst({
     where: { id: siteId, userId: user.id },
-    select: { id: true },
+    select: { id: true, publicKey: true, blogBaseUrl: true },
   });
   if (!site) notFound();
 
-  return <PostEditor siteId={site.id} />;
+  const liveBaseUrl = blogUrls({
+    blogBaseUrl: site.blogBaseUrl,
+    key: site.publicKey,
+    fallbackOrigin: await originFromHeaders(),
+  }).indexUrl;
+
+  return <PostEditor siteId={site.id} liveBaseUrl={liveBaseUrl} />;
 }

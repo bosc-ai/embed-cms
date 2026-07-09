@@ -41,7 +41,7 @@ export default async function SitePage({
 
   return (
     <ContentStudioDashboard
-      site={serializedSite as any}
+      site={serializedSite}
       baseUrl={baseUrl}
       user={{
         name: user.name || user.email.split("@")[0],

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
+import ConfirmButton from "@/components/ConfirmButton";
 
 type SiteNav = { id: string; name: string; themeColor: string };
 
@@ -80,7 +81,13 @@ export default function Sidebar({
       <div className="border-t border-[var(--border)] p-3">
         <p className="truncate px-3 pb-2 text-xs text-zinc-500">{email}</p>
         <form action={logoutAction}>
-          <button className="btn btn-secondary btn-sm w-full">Log out</button>
+          <ConfirmButton
+            message="Are you sure you want to log out?"
+            pendingText="Logging out…"
+            className="btn btn-secondary btn-sm w-full"
+          >
+            Log out
+          </ConfirmButton>
         </form>
       </div>
     </aside>

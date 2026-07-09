@@ -87,7 +87,7 @@ import { notFound } from "next/navigation";
 import { CMSBlogIndex } from "@/components/CMSBlog";
 
 export default async function BlogPage() {
-  const res = await fetch("https://cms.serves.in/api/v1/posts?site=${publicKey}&type=blog", {
+  const res = await fetch("${baseUrl}/api/v1/posts?site=${publicKey}&type=blog", {
     next: { revalidate: 60 }
   });
   if (!res.ok) notFound();

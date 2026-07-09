@@ -5,6 +5,11 @@ import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
 import CopyButton from "@/components/CopyButton";
 
+type GuideSite = {
+  id: string;
+  publicKey: string;
+};
+
 async function getBaseUrl() {
   const h = await headers();
   const host = h.get("host") ?? "localhost:3000";
@@ -45,7 +50,7 @@ export default async function GuidePage({
 /* -------------------------------------------------------------------------- */
 /*                          1. JavaScript Widget Guide                        */
 /* -------------------------------------------------------------------------- */
-function JsWidgetGuide({ site, baseUrl }: { site: any; baseUrl: string }) {
+function JsWidgetGuide({ site, baseUrl }: { site: GuideSite; baseUrl: string }) {
   const embedCode = `<!-- 1. Paste this mount point wherever your content should appear -->
 <div id="embedcms-content"></div>
 
@@ -168,7 +173,15 @@ function JsWidgetGuide({ site, baseUrl }: { site: any; baseUrl: string }) {
 /* -------------------------------------------------------------------------- */
 /*                         2. Reverse Proxy & Subdomain                       */
 /* -------------------------------------------------------------------------- */
-function ReverseProxyGuide({ site, ssrBase, baseUrl }: { site: any; ssrBase: string; baseUrl: string }) {
+function ReverseProxyGuide({
+  site,
+  ssrBase,
+  baseUrl,
+}: {
+  site: GuideSite;
+  ssrBase: string;
+  baseUrl: string;
+}) {
   const host = baseUrl.replace(/^https?:\/\//, "");
   const vercelJson = `{
   "rewrites": [
@@ -273,7 +286,7 @@ function ReverseProxyGuide({ site, ssrBase, baseUrl }: { site: any; ssrBase: str
 /* -------------------------------------------------------------------------- */
 /*                             3. Headless REST API                           */
 /* -------------------------------------------------------------------------- */
-function HeadlessApiGuide({ site, baseUrl }: { site: any; baseUrl: string }) {
+function HeadlessApiGuide({ site, baseUrl }: { site: GuideSite; baseUrl: string }) {
   const listUrl = `${baseUrl}/api/v1/posts?site=${site.publicKey}`;
   const detailsUrl = `${baseUrl}/api/v1/posts/welcome-to-our-blog?site=${site.publicKey}`;
 
@@ -377,7 +390,7 @@ export default async function BlogIndex() {
 /* -------------------------------------------------------------------------- */
 /*                            4. Webhooks Integration                         */
 /* -------------------------------------------------------------------------- */
-function WebhooksGuide({ site }: { site: any }) {
+function WebhooksGuide({ site }: { site: GuideSite }) {
   const payloadFormat = `{
   "event": "post.saved",
   "timestamp": "2026-07-08T18:00:00.000Z",

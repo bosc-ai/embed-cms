@@ -14,6 +14,30 @@ export function tagsToArray(tags: string | null): string[] {
     .filter(Boolean);
 }
 
+export type FaqEntry = {
+  q: string;
+  a: string;
+};
+
+/** Parse saved FAQ JSON into complete, trimmed question/answer pairs. */
+export function parseFaqs(faqs: string | null): FaqEntry[] {
+  if (!faqs) return [];
+
+  try {
+    const parsed = JSON.parse(faqs);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .map((faq) => ({
+        q: typeof faq?.q === "string" ? faq.q.trim() : "",
+        a: typeof faq?.a === "string" ? faq.a.trim() : "",
+      }))
+      .filter((faq) => faq.q && faq.a);
+  } catch {
+    return [];
+  }
+}
+
 /** Escape text for safe inclusion in XML (RSS / sitemap). */
 export function escapeXml(s: string): string {
   return (s ?? "").replace(/[<>&'"]/g, (c) => {
