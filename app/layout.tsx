@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import ConfirmProvider from "@/components/confirm/ConfirmProvider";
 
 export const metadata: Metadata = {
   title: "EmbedCMS — a CMS for any website",
@@ -20,7 +21,9 @@ export default function RootLayout({
       // <html> before React hydrates; suppress the benign attribute mismatch.
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ConfirmProvider>{children}</ConfirmProvider>
+      </body>
     </html>
   );
 }

@@ -32,9 +32,10 @@ export default async function AdminLayout({
             <span className="hidden text-zinc-500 sm:inline">{user.email}</span>
             <form action={logoutAction}>
               <ConfirmButton
-                message="Are you sure you want to log out?"
+                message="You'll need to sign in again to get back to the panel."
                 pendingText="Logging out…"
                 className="btn btn-secondary btn-sm"
+                tone="default"
               >
                 Log out
               </ConfirmButton>

@@ -15,6 +15,7 @@ import { savePostAction, deletePostAction } from "@/lib/actions";
 import { parseFaqs, type FaqEntry } from "@/lib/content";
 import type { FormState } from "@/lib/types";
 import ConfirmButton from "./ConfirmButton";
+import { useConfirm } from "@/components/confirm/ConfirmProvider";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */
@@ -252,6 +253,7 @@ export default function PostEditor({
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(savePostAction, {});
   const editorFormId = "editor-main-form";
+  const confirm = useConfirm();
 
   /* ---- Field state ---- */
   const [title, setTitle] = useState(post?.title ?? "");
@@ -526,8 +528,13 @@ export default function PostEditor({
 
   /* ---- FAQ ---- */
   const addFaq = () => setFaqs((c) => [...c, { q: "", a: "" }]);
-  const removeFaq = (i: number) => {
-    if (!window.confirm("Remove this FAQ?")) return;
+  const removeFaq = async (i: number) => {
+    const ok = await confirm({
+      title: "Remove FAQ?",
+      message: "This removes the question and its answer from the post.",
+      confirmLabel: "Remove",
+    });
+    if (!ok) return;
     setFaqs((c) => c.filter((_, idx) => idx !== i));
   };
   const updateFaq = (i: number, key: "q" | "a", val: string) =>
@@ -589,7 +596,14 @@ export default function PostEditor({
                   </button>
                   <button
                     type="button"
-                    onClick={() => window.confirm("Remove the cover image?") && setCover("")}
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: "Remove cover image?",
+                        message: "You can add a different cover image afterwards.",
+                        confirmLabel: "Remove",
+                      });
+                      if (ok) setCover("");
+                    }}
                     className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-zinc-700 transition hover:bg-white"
                   >
                     <Icon name="trash" className="h-3.5 w-3.5" />
@@ -986,7 +1000,9 @@ export default function PostEditor({
             <form action={deletePostAction}>
               <input type="hidden" name="postId" value={post.id} />
               <ConfirmButton
-                message="Delete this post permanently? This cannot be undone."
+                title="Delete post?"
+                message="This permanently deletes the post. This cannot be undone."
+                confirmLabel="Delete post"
                 pendingText="Deleting…"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600"
               >
