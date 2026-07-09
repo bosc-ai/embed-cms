@@ -1,5 +1,6 @@
-import { requireUser } from "@/lib/auth";
+import { requireAccount } from "@/lib/account";
 import { prisma } from "@/lib/db";
+import { can } from "@/lib/roles";
 import Sidebar from "@/components/Sidebar";
 
 export default async function MainDashboardLayout({
@@ -7,9 +8,9 @@ export default async function MainDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireUser();
+  const account = await requireAccount();
   const sites = await prisma.site.findMany({
-    where: { userId: user.id },
+    where: { userId: account.ownerId },
     orderBy: { createdAt: "desc" },
     select: { id: true, name: true, themeColor: true },
   });
@@ -17,9 +18,12 @@ export default async function MainDashboardLayout({
   return (
     <div className="md:flex md:min-h-screen">
       <Sidebar
-        email={user.email}
-        isAdmin={user.role === "superadmin"}
+        email={account.user.email}
+        isAdmin={account.user.role === "superadmin"}
         sites={sites}
+        role={account.role}
+        isMember={account.isMember}
+        canViewTeam={can(account.role, "view_team")}
       />
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-4xl px-6 py-8">{children}</div>

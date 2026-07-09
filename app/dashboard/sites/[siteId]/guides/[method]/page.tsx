@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireAccount } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
 import CopyButton from "@/components/CopyButton";
@@ -23,11 +23,11 @@ export default async function GuidePage({
 }: {
   params: Promise<{ siteId: string; method: string }>;
 }) {
-  const user = await requireUser();
+  const account = await requireAccount();
   const { siteId, method } = await params;
 
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
   });
   if (!site) notFound();
 

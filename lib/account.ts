@@ -1,0 +1,66 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { prisma } from "./db";
+import { getCurrentUser } from "./auth";
+import { can, isRole, type Capability, type Role } from "./roles";
+
+/**
+ * The acting user resolved to a workspace + role.
+ *
+ * A user owns their own workspace by default (role "owner", ownerId = own id).
+ * If they hold an ACTIVE membership in someone else's workspace, that takes
+ * precedence: they act inside the owner's workspace with the membership role.
+ * (v1: a user belongs to at most one other workspace — enforced by the unique
+ * Membership.userId.)
+ */
+export type Account = {
+  user: { id: string; email: string; name: string | null; role: string };
+  ownerId: string; // the workspace owner whose sites/posts are in scope
+  role: Role; // this user's role within that workspace
+  isMember: boolean; // true when acting inside someone else's workspace
+};
+
+export async function getAccount(): Promise<Account | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  const membership = await prisma.membership.findUnique({
+    where: { userId: user.id },
+    select: { ownerId: true, role: true, status: true },
+  });
+
+  if (membership && membership.status === "active") {
+    return {
+      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      ownerId: membership.ownerId,
+      role: isRole(membership.role) ? membership.role : "developer",
+      isMember: true,
+    };
+  }
+
+  return {
+    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    ownerId: user.id,
+    role: "owner",
+    isMember: false,
+  };
+}
+
+/** Require an authenticated account; redirect to /login otherwise. */
+export async function requireAccount(): Promise<Account> {
+  const account = await getAccount();
+  if (!account) redirect("/login");
+  return account;
+}
+
+/** Require a capability; redirect to the dashboard if the role lacks it. */
+export async function requireCapability(capability: Capability): Promise<Account> {
+  const account = await requireAccount();
+  if (!can(account.role, capability)) redirect("/dashboard");
+  return account;
+}
+
+/** Boolean check without redirecting. */
+export function accountCan(account: Account, capability: Capability): boolean {
+  return can(account.role, capability);
+}

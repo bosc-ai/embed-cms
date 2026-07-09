@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireAccount } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import ContentStudioDashboard from "@/components/ContentStudioDashboard";
 
@@ -17,11 +17,11 @@ export default async function SitePage({
 }: {
   params: Promise<{ siteId: string }>;
 }) {
-  const user = await requireUser();
+  const account = await requireAccount();
   const { siteId } = await params;
 
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
     include: { posts: { orderBy: { updatedAt: "desc" } } },
   });
   if (!site) notFound();
@@ -44,8 +44,8 @@ export default async function SitePage({
       site={serializedSite}
       baseUrl={baseUrl}
       user={{
-        name: user.name || user.email.split("@")[0],
-        email: user.email,
+        name: account.user.name || account.user.email.split("@")[0],
+        email: account.user.email,
       }}
     />
   );

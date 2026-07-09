@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
+import { ROLE_BADGE, ROLE_LABEL, type Role } from "@/lib/roles";
 
 type SiteNav = { id: string; name: string; themeColor: string };
 
@@ -12,10 +13,16 @@ export default function Sidebar({
   email,
   isAdmin,
   sites,
+  role,
+  isMember,
+  canViewTeam,
 }: {
   email: string;
   isAdmin: boolean;
   sites: SiteNav[];
+  role: Role;
+  isMember: boolean;
+  canViewTeam: boolean;
 }) {
   const pathname = usePathname();
   const onDashboardHome = pathname === "/dashboard";
@@ -42,10 +49,26 @@ export default function Sidebar({
           <span aria-hidden>🗂️</span> All sites
         </Link>
 
+        {canViewTeam && (
+          <Link
+            href="/dashboard/team"
+            className={`nav-item ${pathname.startsWith("/dashboard/team") ? "nav-item-active" : ""}`}
+          >
+            <span aria-hidden>👥</span> Team
+          </Link>
+        )}
+
+        <Link
+          href="/dashboard/support"
+          className={`nav-item ${pathname.startsWith("/dashboard/support") ? "nav-item-active" : ""}`}
+        >
+          <span aria-hidden>💬</span> Help &amp; support
+        </Link>
+
         {sites.length > 0 && (
           <div className="pt-3">
             <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-              Your sites
+              {isMember ? "Workspace sites" : "Your sites"}
             </p>
             {sites.map((s) => {
               const active = pathname.startsWith(`/dashboard/sites/${s.id}`);
@@ -79,7 +102,12 @@ export default function Sidebar({
       </nav>
 
       <div className="border-t border-[var(--border)] p-3">
-        <p className="truncate px-3 pb-2 text-xs text-zinc-500">{email}</p>
+        <div className="flex items-center justify-between gap-2 px-3 pb-2">
+          <p className="truncate text-xs text-zinc-500">{email}</p>
+          <span className={`badge ${ROLE_BADGE[role]} shrink-0`}>
+            {ROLE_LABEL[role]}
+          </span>
+        </div>
         <form action={logoutAction}>
           <ConfirmButton
             message="Are you sure you want to log out?"

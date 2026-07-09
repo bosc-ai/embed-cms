@@ -157,6 +157,14 @@ body {
     background: #f4f4f5;
     color: #52525b;
   }
+  .badge-red {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+  .badge-brand {
+    background: var(--brand-tint);
+    color: var(--brand);
+  }
 
   /* Sidebar nav */
   .nav-item {

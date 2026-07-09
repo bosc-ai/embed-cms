@@ -18,9 +18,69 @@ model User {
   email     String   @unique
   name      String?
   password  String // bcrypt hash
-  role      String   @default("user") // user | superadmin
+  role      String   @default("user") // user | superadmin  (platform-level role)
+  status    String   @default("active") // active | suspended  (set by super admin)
   createdAt DateTime @default(now())
   sites     Site[]
+
+  // Team / workspace. A user owns their own workspace (their sites) and can
+  // additionally belong to ONE other workspace as a member (v1 constraint).
+  membership       Membership?      @relation("MemberUser")
+  ownedMemberships Membership[]     @relation("OwnerUser")
+  sentInvites      Invitation[]     @relation("InvitedBy")
+  supportRequests  SupportRequest[]
+}
+
+// A team member attached to a workspace owner. The owner is a User; a member is
+// a User with a single Membership pointing at that owner. Owners have no
+// Membership row of their own — they are implicitly OWNER of their workspace.
+model Membership {
+  id        String   @id @default(cuid())
+  ownerId   String // workspace owner (User.id)
+  userId    String   @unique // the member (User.id) — one workspace per user in v1
+  role      String   @default("developer") // admin | manager | developer
+  status    String   @default("active") // active | suspended (set by the owner/admin)
+  createdAt DateTime @default(now())
+
+  owner  User @relation("OwnerUser", fields: [ownerId], references: [id], onDelete: Cascade)
+  member User @relation("MemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+// A pending invitation to join a workspace. Accepting it creates a Membership.
+model Invitation {
+  id          String   @id @default(cuid())
+  ownerId     String // workspace owner (User.id)
+  email       String // invitee email
+  role        String   @default("developer") // admin | manager | developer
+  token       String   @unique // used in the accept URL
+  status      String   @default("pending") // pending | accepted | revoked
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  invitedBy User @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([email])
+}
+
+// A help/error/billing request raised by a user; triaged in the super-admin inbox.
+model SupportRequest {
+  id        String   @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  category  String   @default("question") // question | bug | billing | other
+  status    String   @default("open") // open | in_progress | resolved
+  response  String? // super-admin reply
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
 }
 
 model Site {

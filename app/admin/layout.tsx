@@ -3,6 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
+import AdminNav from "@/components/admin/AdminNav";
 
 export default async function AdminLayout({
   children,
@@ -41,6 +42,7 @@ export default async function AdminLayout({
           </div>
         </div>
       </header>
+      <AdminNav />
       <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
     </div>
   );

@@ -9,9 +9,16 @@ import {
   verifyPassword,
   createSession,
   destroySession,
+  getSession,
   requireUser,
   requireSuperAdmin,
 } from "./auth";
+import {
+  requireAccount,
+  requireCapability,
+  accountCan,
+} from "./account";
+import { isAssignableRole, type AssignableRole } from "./roles";
 import { generatePublicKey, slugify } from "./keys";
 import { parseFaqs } from "./content";
 import type { FormState } from "./types";
@@ -72,6 +79,12 @@ async function triggerWebhook(
 
 /* ----------------------------- Authentication ---------------------------- */
 
+/** Only allow same-origin relative paths as post-auth redirects. */
+function safeNext(value: FormDataEntryValue | null): string {
+  const next = String(value ?? "");
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
+
 export async function signupAction(
   _prev: FormState,
   formData: FormData
@@ -93,7 +106,7 @@ export async function signupAction(
     data: { email, name: name || null, password: await hashPassword(password) },
   });
   await createSession(user.id);
-  redirect("/dashboard");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function loginAction(
@@ -107,8 +120,14 @@ export async function loginAction(
   if (!user || !(await verifyPassword(password, user.password))) {
     return { error: "Invalid email or password.", email };
   }
+  if (user.status === "suspended") {
+    return {
+      error: "This account has been suspended. Contact support if you think this is a mistake.",
+      email,
+    };
+  }
   await createSession(user.id);
-  redirect("/dashboard");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function logoutAction() {
@@ -119,22 +138,27 @@ export async function logoutAction() {
 /* --------------------------------- Sites ---------------------------------- */
 
 export async function createSiteAction(formData: FormData) {
-  const user = await requireUser();
+  const account = await requireCapability("create_sites");
   const name = String(formData.get("name") ?? "").trim() || "Untitled site";
   const domain = String(formData.get("domain") ?? "").trim() || null;
 
   const site = await prisma.site.create({
-    data: { name, domain, publicKey: generatePublicKey(), userId: user.id },
+    data: {
+      name,
+      domain,
+      publicKey: generatePublicKey(),
+      userId: account.ownerId,
+    },
   });
   revalidatePath("/dashboard");
   redirect(`/dashboard/sites/${site.id}`);
 }
 
 export async function updateSiteAction(formData: FormData) {
-  const user = await requireUser();
+  const account = await requireCapability("edit_sites");
   const siteId = String(formData.get("siteId") ?? "");
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
   });
   if (!site) redirect("/dashboard");
 
@@ -181,9 +205,11 @@ export async function updateSiteAction(formData: FormData) {
 }
 
 export async function deleteSiteAction(formData: FormData) {
-  const user = await requireUser();
+  const account = await requireCapability("delete_sites");
   const siteId = String(formData.get("siteId") ?? "");
-  await prisma.site.deleteMany({ where: { id: siteId, userId: user.id } });
+  await prisma.site.deleteMany({
+    where: { id: siteId, userId: account.ownerId },
+  });
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
@@ -208,13 +234,15 @@ export async function savePostAction(
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const user = await requireUser();
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_posts"))
+    return { error: "You don't have permission to edit posts." };
   const siteId = String(formData.get("siteId") ?? "");
   const postId = String(formData.get("postId") ?? "");
   const intent = String(formData.get("intent") ?? "save"); // save | publish | unpublish
 
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
     select: { id: true },
   });
   if (!site) return { error: "Site not found." };
@@ -312,13 +340,18 @@ export async function savePostAction(
 }
 
 export async function deletePostAction(formData: FormData) {
-  const user = await requireUser();
+  const account = await requireAccount();
   const postId = String(formData.get("postId") ?? "");
   const post = await prisma.post.findFirst({
     where: { id: postId },
     include: { site: { select: { userId: true, id: true } } },
   });
-  if (!post || post.site.userId !== user.id) redirect("/dashboard");
+  if (
+    !post ||
+    post.site.userId !== account.ownerId ||
+    !accountCan(account, "manage_posts")
+  )
+    redirect("/dashboard");
 
   await prisma.post.delete({ where: { id: post.id } });
   triggerWebhook(post.site.id, "post.deleted", post);
@@ -331,8 +364,10 @@ export async function deletePostAction(formData: FormData) {
 export async function adminDeleteSiteAction(formData: FormData) {
   await requireSuperAdmin();
   const siteId = String(formData.get("siteId") ?? "");
+  const ownerId = String(formData.get("userId") ?? "");
   await prisma.site.deleteMany({ where: { id: siteId } });
   revalidatePath("/admin");
+  if (ownerId) revalidatePath(`/admin/users/${ownerId}`);
 }
 
 export async function adminDeleteUserAction(formData: FormData) {
@@ -343,16 +378,290 @@ export async function adminDeleteUserAction(formData: FormData) {
     select: { role: true },
   });
   // Never delete another super-admin — prevents accidental platform lockout.
+  let deleted = false;
   if (target && target.role !== "superadmin") {
+    // Invitations this user sent as a workspace owner reference ownerId as a
+    // plain column (no cascade), so clear them explicitly first.
+    await prisma.invitation.deleteMany({ where: { ownerId: userId } });
     await prisma.user.delete({ where: { id: userId } });
+    deleted = true;
   }
   revalidatePath("/admin");
+  // The detail page for a deleted user no longer exists — send the admin back
+  // to the overview. (When called from the overview this simply reloads it.)
+  if (deleted) redirect("/admin");
+}
+
+/* -------------------- Super admin: suspend + impersonate ------------------ */
+
+export async function adminSetUserStatusAction(formData: FormData) {
+  const admin = await requireSuperAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  const status = String(formData.get("status") ?? "") === "suspended" ? "suspended" : "active";
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  // Never suspend another super-admin or yourself.
+  if (target && target.role !== "superadmin" && userId !== admin.id) {
+    await prisma.user.update({ where: { id: userId }, data: { status } });
+  }
+  revalidatePath("/admin");
+  revalidatePath(`/admin/users/${userId}`);
+}
+
+/** Super admin steps INTO a user's account to see exactly what they see. */
+export async function adminImpersonateAction(formData: FormData) {
+  const admin = await requireSuperAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  });
+  if (!target || target.role === "superadmin" || target.id === admin.id) {
+    redirect("/admin");
+  }
+  await createSession(target.id, admin.id);
+  redirect("/dashboard");
+}
+
+/** Exit impersonation and return to the real super-admin account. */
+export async function stopImpersonationAction() {
+  const session = await getSession();
+  const adminId = session?.impersonatorId;
+  if (!adminId) redirect("/dashboard");
+
+  const admin = await prisma.user.findUnique({
+    where: { id: adminId },
+    select: { id: true, role: true },
+  });
+  if (!admin || admin.role !== "superadmin") {
+    await destroySession();
+    redirect("/login");
+  }
+  await createSession(admin.id);
+  redirect("/admin");
+}
+
+/* ----------------------------- Team management ---------------------------- */
+
+const INVITE_TTL_DAYS = 7;
+
+export async function inviteMemberAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_team"))
+    return { error: "You don't have permission to invite members." };
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const roleRaw = String(formData.get("role") ?? "developer");
+  const role: AssignableRole = isAssignableRole(roleRaw) ? roleRaw : "developer";
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return { error: "Enter a valid email address.", email };
+
+  // The owner is the workspace they administer.
+  if (email === account.user.email.toLowerCase())
+    return { error: "That's your own email.", email };
+
+  // Already an active member of this workspace?
+  const existingMember = await prisma.membership.findFirst({
+    where: { ownerId: account.ownerId, member: { email } },
+    select: { id: true },
+  });
+  if (existingMember)
+    return { error: "That person is already on your team.", email };
+
+  // Refresh any prior pending invite for the same email instead of stacking.
+  await prisma.invitation.deleteMany({
+    where: { ownerId: account.ownerId, email, status: "pending" },
+  });
+
+  const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
+  await prisma.invitation.create({
+    data: {
+      ownerId: account.ownerId,
+      email,
+      role,
+      token: randomBytes(24).toString("hex"),
+      invitedById: account.user.id,
+      expiresAt,
+    },
+  });
+
+  revalidatePath("/dashboard/team");
+  return { ok: true, message: `Invitation ready for ${email}.` };
+}
+
+export async function revokeInviteAction(formData: FormData) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_team")) redirect("/dashboard");
+  const inviteId = String(formData.get("inviteId") ?? "");
+  await prisma.invitation.deleteMany({
+    where: { id: inviteId, ownerId: account.ownerId },
+  });
+  revalidatePath("/dashboard/team");
+}
+
+export async function changeMemberRoleAction(formData: FormData) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_team")) redirect("/dashboard");
+  const membershipId = String(formData.get("membershipId") ?? "");
+  const roleRaw = String(formData.get("role") ?? "developer");
+  const role: AssignableRole = isAssignableRole(roleRaw) ? roleRaw : "developer";
+  await prisma.membership.updateMany({
+    where: { id: membershipId, ownerId: account.ownerId },
+    data: { role },
+  });
+  revalidatePath("/dashboard/team");
+}
+
+export async function setMemberStatusAction(formData: FormData) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_team")) redirect("/dashboard");
+  const membershipId = String(formData.get("membershipId") ?? "");
+  const status =
+    String(formData.get("status") ?? "") === "suspended" ? "suspended" : "active";
+  await prisma.membership.updateMany({
+    where: { id: membershipId, ownerId: account.ownerId },
+    data: { status },
+  });
+  revalidatePath("/dashboard/team");
+}
+
+export async function removeMemberAction(formData: FormData) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_team")) redirect("/dashboard");
+  const membershipId = String(formData.get("membershipId") ?? "");
+  await prisma.membership.deleteMany({
+    where: { id: membershipId, ownerId: account.ownerId },
+  });
+  revalidatePath("/dashboard/team");
+}
+
+/**
+ * Accept an invitation. The user must already be signed in (the invite page
+ * routes anonymous visitors through login/signup first). Returns a FormState
+ * error on failure, or redirects into the dashboard on success.
+ */
+export async function acceptInviteAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const user = await requireUser();
+  const token = String(formData.get("token") ?? "");
+
+  const invite = await prisma.invitation.findUnique({ where: { token } });
+  if (!invite || invite.status !== "pending")
+    return { error: "This invitation is no longer valid." };
+  if (invite.expiresAt.getTime() < Date.now())
+    return { error: "This invitation has expired." };
+  if (invite.ownerId === user.id)
+    return { error: "You can't join your own workspace." };
+
+  const existing = await prisma.membership.findUnique({
+    where: { userId: user.id },
+  });
+  if (existing && existing.ownerId !== invite.ownerId)
+    return {
+      error:
+        "You're already part of another workspace. Leave it before joining a new one.",
+    };
+
+  const role: AssignableRole = isAssignableRole(invite.role)
+    ? invite.role
+    : "developer";
+
+  await prisma.$transaction([
+    prisma.membership.upsert({
+      where: { userId: user.id },
+      create: { ownerId: invite.ownerId, userId: user.id, role, status: "active" },
+      update: { ownerId: invite.ownerId, role, status: "active" },
+    }),
+    prisma.invitation.update({
+      where: { id: invite.id },
+      data: { status: "accepted" },
+    }),
+  ]);
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/team");
+  redirect("/dashboard");
+}
+
+/** Leave a workspace you're a member of (members remove themselves). */
+export async function leaveWorkspaceAction() {
+  const account = await requireAccount();
+  if (!account.isMember) redirect("/dashboard");
+  await prisma.membership.deleteMany({ where: { userId: account.user.id } });
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
+}
+
+/* ------------------------------- Support ---------------------------------- */
+
+const SUPPORT_CATEGORIES = ["question", "bug", "billing", "other"];
+
+export async function createSupportRequestAction(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const user = await requireUser();
+  const subject = String(formData.get("subject") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim();
+  let category = String(formData.get("category") ?? "question");
+  if (!SUPPORT_CATEGORIES.includes(category)) category = "question";
+
+  if (!subject) return { error: "Add a subject." };
+  if (message.length < 10)
+    return { error: "Describe the issue in a little more detail." };
+
+  await prisma.supportRequest.create({
+    data: { userId: user.id, subject, message, category },
+  });
+  revalidatePath("/dashboard/support");
+  revalidatePath("/admin/support");
+  return { ok: true, message: "Sent — we'll get back to you here." };
+}
+
+export async function adminRespondSupportAction(formData: FormData) {
+  await requireSuperAdmin();
+  const id = String(formData.get("id") ?? "");
+  const response = String(formData.get("response") ?? "").trim();
+  await prisma.supportRequest.update({
+    where: { id },
+    data: {
+      response: response || null,
+      status: response ? "resolved" : "in_progress",
+    },
+  });
+  revalidatePath("/admin/support");
+  revalidatePath("/dashboard/support");
+}
+
+export async function adminSetSupportStatusAction(formData: FormData) {
+  await requireSuperAdmin();
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "open");
+  const allowed = ["open", "in_progress", "resolved"];
+  await prisma.supportRequest.update({
+    where: { id },
+    data: { status: allowed.includes(status) ? status : "open" },
+  });
+  revalidatePath("/admin/support");
+  revalidatePath("/dashboard/support");
 }
 
 export async function verifySiteConnectionAction(siteId: string, urlString: string) {
-  const user = await requireUser();
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_integration")) {
+    return { ok: false, error: "You don't have permission to verify this site." };
+  }
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
   });
   if (!site) {
     return { ok: false, error: "Site not found or unauthorized." };

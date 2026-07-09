@@ -6,12 +6,19 @@ import { signupAction, loginAction } from "@/lib/actions";
 import type { FormState } from "@/lib/types";
 import Logo from "@/components/Logo";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export default function AuthForm({
+  mode,
+  next,
+}: {
+  mode: "login" | "signup";
+  next?: string;
+}) {
   const action = mode === "signup" ? signupAction : loginAction;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     action,
     {}
   );
+  const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
 
   return (
     <div className="mx-auto mt-20 w-full max-w-sm px-6">
@@ -59,6 +66,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         )}
 
         <form action={formAction} className="mt-5 space-y-4">
+          {next && <input type="hidden" name="next" value={next} />}
           {mode === "signup" && (
             <Field
               label="Name"
@@ -103,14 +111,14 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-brand">
+            <Link href={`/login${nextQuery}`} className="font-medium text-brand">
               Log in
             </Link>
           </>
         ) : (
           <>
             New here?{" "}
-            <Link href="/signup" className="font-medium text-brand">
+            <Link href={`/signup${nextQuery}`} className="font-medium text-brand">
               Create an account
             </Link>
           </>

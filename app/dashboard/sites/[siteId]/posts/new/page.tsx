@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireAccount } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import { blogUrls } from "@/lib/blog";
 import { originFromHeaders } from "@/lib/reqUrl";
@@ -10,11 +10,11 @@ export default async function NewPostPage({
 }: {
   params: Promise<{ siteId: string }>;
 }) {
-  const user = await requireUser();
+  const account = await requireAccount();
   const { siteId } = await params;
 
   const site = await prisma.site.findFirst({
-    where: { id: siteId, userId: user.id },
+    where: { id: siteId, userId: account.ownerId },
     select: { id: true, publicKey: true, blogBaseUrl: true },
   });
   if (!site) notFound();
