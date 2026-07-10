@@ -5,7 +5,7 @@ import Link from "next/link";
 import { updateSiteAction, deleteSiteAction, logoutAction } from "@/lib/actions";
 import SubmitButton from "@/components/SubmitButton";
 import ConfirmButton from "@/components/ConfirmButton";
-import SiteConnectionVerifier from "@/components/SiteConnectionVerifier";
+import SiteConnectionWizard from "@/components/SiteConnectionWizard";
 import SiteBrandingFields from "@/components/SiteBrandingFields";
 import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 
@@ -1391,11 +1391,11 @@ export default function ContentStudioDashboard({
                   <p className="mt-1 text-sm text-zinc-500">Connection, domains, and site configuration.</p>
                 </div>
 
-                <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} baseUrl={baseUrl} domain={site.domain} blogBaseUrl={site.blogBaseUrl} />
+                <SiteConnectionWizard siteId={site.id} publicKey={site.publicKey} baseUrl={baseUrl} blogBaseUrl={site.blogBaseUrl} verified={site.verified} />
 
                 <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/[0.03]">
                   <h2 className="text-base font-bold text-zinc-900">Site configuration</h2>
-                  <p className="mt-1 text-sm text-zinc-500">Domains, canonical blog URL, webhook and accent color.</p>
+                  <p className="mt-1 text-sm text-zinc-500">Domains, webhook, logo and accent color. (Your publish URL is set in Connect your site above.)</p>
                   <form action={updateSiteAction} className="mt-5 grid gap-4 sm:grid-cols-2">
                     <input type="hidden" name="siteId" value={site.id} />
                     <label className="block">
@@ -1407,12 +1407,8 @@ export default function ContentStudioDashboard({
                       <input name="domain" defaultValue={site.domain ?? ""} placeholder="www.acme.com" className="input" />
                     </label>
                     <label className="block">
-                      <span className="label">Blog subdomain</span>
+                      <span className="label">Blog subdomain <span className="hint">(optional)</span></span>
                       <input name="customDomain" defaultValue={site.customDomain ?? ""} placeholder="blog.yourdomain.com" className="input" />
-                    </label>
-                    <label className="block">
-                      <span className="label">Public blog URL <span className="hint">canonical</span></span>
-                      <input name="blogBaseUrl" defaultValue={site.blogBaseUrl ?? ""} placeholder="https://yourdomain.com/blog" className="input" />
                     </label>
                     <label className="block sm:col-span-2">
                       <span className="label">Webhook URL</span>

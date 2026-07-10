@@ -173,15 +173,15 @@ export async function updateSiteAction(formData: FormData) {
       .replace(/:\d+$/, "")
       .trim() || null;
 
-  const blogBaseUrl =
-    String(formData.get("blogBaseUrl") ?? "").trim().replace(/\/+$/, "") || null;
   const webhookUrl = String(formData.get("webhookUrl") ?? "").trim() || null;
   const logoUrl = String(formData.get("logoUrl") ?? "").trim() || null;
 
+  // NB: blogBaseUrl is intentionally NOT set here — it's owned by the Connect
+  // wizard (setSiteBlogUrl). This form doesn't submit it, so touching it would
+  // wipe the customer's publish URL on every settings save.
   const common = {
     name: String(formData.get("name") ?? site.name).trim() || site.name,
     domain: String(formData.get("domain") ?? "").trim() || null,
-    blogBaseUrl,
     webhookUrl,
     logoUrl,
     themeColor: String(formData.get("themeColor") ?? site.themeColor),
@@ -706,6 +706,28 @@ export async function adminSetSupportStatusAction(formData: FormData) {
   });
   revalidatePath("/admin/support");
   revalidatePath("/dashboard/support");
+}
+
+/**
+ * Save the exact URL where the customer publishes their content (their blog /
+ * articles / knowledge-hub page). This is the canonical Public blog URL and
+ * drives the base path used by every integration snippet + the verifier.
+ */
+export async function setSiteBlogUrl(siteId: string, urlRaw: string) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_integration"))
+    return { ok: false, error: "You don't have permission to change this." };
+
+  const url = urlRaw.trim().replace(/\/+$/, "");
+  if (url && !/^https?:\/\/[^\s.]+\.[^\s]+/i.test(url))
+    return { ok: false, error: "Enter a full URL, e.g. https://yoursite.com/knowledge-hub" };
+
+  await prisma.site.updateMany({
+    where: { id: siteId, userId: account.ownerId },
+    data: { blogBaseUrl: url || null },
+  });
+  revalidatePath(`/dashboard/sites/${siteId}`);
+  return { ok: true };
 }
 
 export async function verifySiteConnectionAction(siteId: string, urlString: string) {
