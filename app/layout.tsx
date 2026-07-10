@@ -1,8 +1,22 @@
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import ConfirmProvider from "@/components/confirm/ConfirmProvider";
+
+// The redesign's type system: Instrument Sans for UI, JetBrains Mono for
+// numbers, labels, dates and code (the "ledger" signature).
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-instrument-sans",
+  display: "swap",
+});
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "EmbedCMS — a CMS for any website",
@@ -18,7 +32,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${GeistSans.variable} ${GeistMono.variable}`}
+      className={`h-full antialiased ${instrumentSans.variable} ${jetbrainsMono.variable}`}
       // Browser extensions (Grammarly, Scribe, etc.) inject attributes onto
       // <html> before React hydrates; suppress the benign attribute mismatch.
       suppressHydrationWarning
