@@ -7,9 +7,11 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { marked } from "marked";
 import { savePostAction, deletePostAction } from "@/lib/actions";
 import { parseFaqs, type FaqEntry } from "@/lib/content";
@@ -254,6 +256,10 @@ export default function PostEditor({
   const [state, formAction, pending] = useActionState<FormState, FormData>(savePostAction, {});
   const editorFormId = "editor-main-form";
   const confirm = useConfirm();
+  const router = useRouter();
+  // Set true right before we re-submit a form we already confirmed, so the
+  // submit handler lets it through instead of re-opening the modal.
+  const bypassConfirm = useRef(false);
 
   /* ---- Field state ---- */
   const [title, setTitle] = useState(post?.title ?? "");
@@ -381,29 +387,57 @@ export default function PostEditor({
   }, [isDirty]);
 
   /* ---- Submit / navigation guards ---- */
-  function confirmIfDirty(message = "You have unsaved changes. Leave without saving?") {
-    return !isDirty || window.confirm(message);
+  // In-app navigation guard for the "All posts" link. Uses the styled modal;
+  // the browser's own beforeunload dialog still covers real tab close/refresh.
+  function guardedLeave(e: ReactMouseEvent<HTMLAnchorElement>) {
+    if (!isDirty) return;
+    e.preventDefault();
+    const href = e.currentTarget.getAttribute("href") || `/dashboard/sites/${siteId}`;
+    confirm({
+      title: "Leave without saving?",
+      message: "You have unsaved changes that will be lost if you leave now.",
+      confirmLabel: "Leave",
+      cancelLabel: "Keep editing",
+      tone: "danger",
+    }).then((ok) => {
+      if (ok) router.push(href);
+    });
   }
 
   function handleEditorSubmit(event: FormEvent<HTMLFormElement>) {
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const intent = submitter?.value;
-    const message =
-      intent === "publish"
-        ? publishDate > todayStr
-          ? `Schedule this post for ${publishDate || "the selected date"}?`
-          : isPublished
-            ? "Update the live post with these changes?"
-            : "Publish this post now?"
-        : intent === "unpublish"
-          ? "Unpublish this post and hide it from your site?"
-          : "Save these changes as a draft?";
-    if (!window.confirm(message)) {
-      event.preventDefault();
+    // Second pass: we already confirmed — let the action run.
+    if (bypassConfirm.current) {
+      bypassConfirm.current = false;
+      setSavedSnapshot(currentSnapshot);
+      setLastSavedAt(new Date().toISOString());
       return;
     }
-    setSavedSnapshot(currentSnapshot);
-    setLastSavedAt(new Date().toISOString());
+
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const intent = submitter?.value;
+
+    const opts =
+      intent === "publish"
+        ? publishDate > todayStr
+          ? { title: "Schedule post?", message: `This post will go live on ${publishDate || "the selected date"}.`, confirmLabel: "Schedule" }
+          : isPublished
+            ? { title: "Update live post?", message: "Your changes will replace the version that's currently live.", confirmLabel: "Update" }
+            : { title: "Publish post?", message: "This makes the post live on your connected site.", confirmLabel: "Publish" }
+        : intent === "unpublish"
+          ? { title: "Unpublish post?", message: "This hides the post from your site until you publish it again.", confirmLabel: "Unpublish" }
+          : { title: "Save draft?", message: "Save these changes as a draft.", confirmLabel: "Save draft" };
+
+    confirm({
+      ...opts,
+      tone: intent === "unpublish" ? "danger" : "default",
+    }).then((ok) => {
+      if (ok) {
+        bypassConfirm.current = true;
+        form.requestSubmit(submitter ?? undefined);
+      }
+    });
   }
 
   /* ---- Markdown toolbar ---- */
@@ -932,9 +966,7 @@ export default function PostEditor({
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4">
         <Link
           href={`/dashboard/sites/${siteId}`}
-          onClick={(e) => {
-            if (!confirmIfDirty()) e.preventDefault();
-          }}
+          onClick={guardedLeave}
           className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
         >
           <Icon name="arrowLeft" className="h-4 w-4" />

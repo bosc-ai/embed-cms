@@ -7,6 +7,7 @@ import SubmitButton from "@/components/SubmitButton";
 import ConfirmButton from "@/components/ConfirmButton";
 import SiteConnectionWizard from "@/components/SiteConnectionWizard";
 import SiteBrandingFields from "@/components/SiteBrandingFields";
+import Logo from "@/components/Logo";
 import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 
 /* -------------------------------------------------------------------------- */
@@ -439,6 +440,7 @@ export default function ContentStudioDashboard({
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
   const [collapsed, setCollapsed] = useState(false); // desktop rail
   const [menuFor, setMenuFor] = useState<string | null>(null); // row action menu
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const [userMenu, setUserMenu] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -572,10 +574,19 @@ export default function ContentStudioDashboard({
     if (!menuFor && !userMenu) return;
     const close = () => {
       setMenuFor(null);
+      setMenuPos(null);
       setUserMenu(false);
     };
     window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
+    // The row menu is position:fixed, so close it if the page/table scrolls
+    // (capture phase catches scrolling of inner containers too).
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
   }, [menuFor, userMenu]);
 
   /* ---- Navigation ---- */
@@ -670,12 +681,12 @@ export default function ContentStudioDashboard({
     >
       {/* Brand */}
       <div className={cx("flex h-16 shrink-0 items-center border-b border-zinc-100", collapsed ? "justify-center px-2" : "gap-2.5 px-5")}>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-          <Icon name="spark" className="h-[18px] w-[18px]" strokeWidth={2} />
-        </div>
+        <Logo size={34} className="shrink-0" />
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-bold tracking-tight text-zinc-900">Content Studio</p>
+            <p className="truncate text-[15px] font-bold tracking-tight text-zinc-900">
+              Embed<span className="text-brand">CMS</span>
+            </p>
           </div>
         )}
         {!collapsed && (
@@ -904,21 +915,32 @@ export default function ContentStudioDashboard({
                         >
                           <Icon name="edit" className="h-4 w-4" />
                         </Link>
-                        <div className="relative">
+                        <div>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setMenuFor(menuFor === post.id ? null : post.id);
+                              if (menuFor === post.id) {
+                                setMenuFor(null);
+                                setMenuPos(null);
+                                return;
+                              }
+                              const r = e.currentTarget.getBoundingClientRect();
+                              setMenuPos({
+                                top: r.bottom + 6,
+                                right: window.innerWidth - r.right,
+                              });
+                              setMenuFor(post.id);
                             }}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
                             title="More"
                           >
                             <Icon name="more" className="h-4 w-4" />
                           </button>
-                          {menuFor === post.id && (
+                          {menuFor === post.id && menuPos && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-9 z-30 w-44 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-lg shadow-zinc-900/10"
+                              style={{ position: "fixed", top: menuPos.top, right: menuPos.right }}
+                              className="z-50 w-44 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-lg shadow-zinc-900/10"
                             >
                               <Link
                                 href={`/dashboard/sites/${site.id}/posts/${post.id}`}
