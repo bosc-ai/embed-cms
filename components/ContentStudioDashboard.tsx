@@ -774,16 +774,19 @@ export default function ContentStudioDashboard({
         {userMenu && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-full left-3 right-3 z-30 mb-1 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-lg shadow-zinc-900/5"
+            className={cx(
+              "absolute bottom-full z-30 mb-1 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-lg shadow-zinc-900/5",
+              collapsed ? "left-2 w-56" : "left-3 right-3",
+            )}
           >
             <button
               onClick={() => {
                 setUserMenu(false);
                 go("settings");
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+              className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
             >
-              <Icon name="settings" className="h-[18px] w-[18px]" />
+              <Icon name="settings" className="h-[18px] w-[18px] shrink-0" />
               Settings
             </button>
             <form action={logoutAction}>
@@ -793,9 +796,9 @@ export default function ContentStudioDashboard({
                 confirmLabel="Log out"
                 tone="default"
                 pendingText="Logging out…"
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
               >
-                <Icon name="logout" className="h-[18px] w-[18px]" />
+                <Icon name="logout" className="h-[18px] w-[18px] shrink-0" />
                 Log out
               </ConfirmButton>
             </form>
