@@ -249,6 +249,14 @@ export async function savePostAction(
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return { error: "A title is required." };
 
+  // Don't let an empty post go live — it renders as a blank page on the
+  // customer's site (a common "I published but nothing shows" trap).
+  if (intent === "publish" && !String(formData.get("content") ?? "").trim()) {
+    return {
+      error: "This post has no content yet — add some text before publishing.",
+    };
+  }
+
   let type = String(formData.get("type") ?? "blog");
   if (!POST_TYPES.includes(type)) type = "blog";
 
