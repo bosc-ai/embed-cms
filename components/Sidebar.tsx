@@ -11,8 +11,8 @@ import {
 import { logoutAction } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import ConfirmButton from "@/components/ConfirmButton";
-import { ROLE_BADGE, ROLE_LABEL, type Role } from "@/lib/roles";
-import { PLANS, PLAN_BADGE, type PlanTier } from "@/lib/plans";
+import { ROLE_LABEL, type Role } from "@/lib/roles";
+import { PLANS, type PlanTier } from "@/lib/plans";
 
 type SiteNav = { id: string; name: string; themeColor: string };
 
@@ -35,15 +35,16 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const onDashboardHome = pathname === "/dashboard";
+  const initial = email.trim()[0]?.toUpperCase() ?? "?";
 
   return (
-    <aside className="flex flex-col border-b border-[var(--border)] bg-white md:sticky md:top-0 md:h-screen md:w-64 md:flex-shrink-0 md:border-b-0 md:border-r">
+    <aside className="flex flex-col border-b border-[#ececec] bg-[#fafaf9] md:sticky md:top-0 md:h-screen md:w-[240px] md:flex-shrink-0 md:border-b-0 md:border-r">
       <div className="flex items-center gap-2 px-5 py-4">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight"
+          className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.02em] text-[#18181b]"
         >
-          <Logo size={26} />
+          <Logo size={22} />
           <span>
             Embed<span className="text-brand">CMS</span>
           </span>
@@ -75,8 +76,8 @@ export default function Sidebar({
         </Link>
 
         {sites.length > 0 && (
-          <div className="pt-3">
-            <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+          <div className="pt-4">
+            <p className="ledger-label px-3 pb-1.5">
               {isMember ? "Workspace sites" : "Your sites"}
             </p>
             {sites.map((s) => {
@@ -110,23 +111,26 @@ export default function Sidebar({
         )}
       </nav>
 
-      <div className="border-t border-[var(--border)] p-3">
-        <Link
-          href={isAdmin ? "/admin" : "/pricing"}
-          className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs transition hover:bg-zinc-100"
-        >
-          <span className="text-zinc-500">Plan</span>
-          {isAdmin ? (
-            <span className="badge plan-admin">Unlimited</span>
-          ) : (
-            <span className={`badge ${PLAN_BADGE[plan]}`}>{PLANS[plan].name}</span>
-          )}
-        </Link>
-        <div className="flex items-center justify-between gap-2 px-3 pb-2">
-          <p className="truncate text-xs text-zinc-500">{email}</p>
-          <span className={`badge ${ROLE_BADGE[role]} shrink-0`}>
-            {ROLE_LABEL[role]}
+      <div className="border-t border-[#ececec] p-3">
+        <div className="mb-2 flex items-center gap-2.5 px-1.5 py-1">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-bold text-[#14532d]">
+            {initial}
           </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[12.5px] font-semibold text-[#18181b]">{email}</p>
+            <p className="text-[11px] text-[#a1a1aa]">{ROLE_LABEL[role]}</p>
+          </div>
+          <Link href={isAdmin ? "/admin" : "/pricing"} className="shrink-0" title="Plan">
+            <span
+              className={`num rounded-full px-2 py-[3px] text-[9.5px] font-bold uppercase tracking-[0.05em] ${
+                isAdmin
+                  ? "bg-brand text-white"
+                  : "border border-[#d3ead9] bg-[#f0fdf4] text-[#167a45]"
+              }`}
+            >
+              {isAdmin ? "Unlimited" : PLANS[plan].name}
+            </span>
+          </Link>
         </div>
         <form action={logoutAction}>
           <ConfirmButton

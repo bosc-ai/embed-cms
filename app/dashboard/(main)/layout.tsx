@@ -26,8 +26,8 @@ export default async function MainDashboardLayout({
         canViewTeam={can(account.role, "view_team")}
         plan={account.plan}
       />
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-4xl px-6 py-8">{children}</div>
+      <main className="min-w-0 flex-1 bg-[#fdfdfc]">
+        <div className="mx-auto max-w-6xl px-6 py-8 sm:px-8">{children}</div>
       </main>
     </div>
   );

@@ -235,20 +235,23 @@ body {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    border-radius: 7px;
+    padding: 0.5rem 0.625rem;
+    font-size: 0.84rem;
     font-weight: 500;
     color: #52525b;
     transition: background-color 0.15s, color 0.15s;
   }
   .nav-item:hover {
-    background: #f4f4f5;
+    background: #f1f1ef;
     color: #18181b;
   }
-  .nav-item-active {
-    background: #f4f4f5;
-    color: #18181b;
+  /* 2a "Quiet Ledger" active nav — soft green pill. */
+  .nav-item-active,
+  .nav-item-active:hover {
+    background: #ecf7ef;
+    color: #14532d;
+    font-weight: 600;
   }
 
   /* Confirm modal — replaces native window.confirm() for destructive actions */
