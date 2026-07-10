@@ -18,6 +18,11 @@ import { parseFaqs, type FaqEntry } from "@/lib/content";
 import type { FormState } from "@/lib/types";
 import ConfirmButton from "./ConfirmButton";
 import { useConfirm } from "@/components/confirm/ConfirmProvider";
+import {
+  CheckCircleIcon,
+  XCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react/dist/ssr";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */
@@ -260,6 +265,9 @@ export default function PostEditor({
   // Set true right before we re-submit a form we already confirmed, so the
   // submit handler lets it through instead of re-opening the modal.
   const bypassConfirm = useRef(false);
+  // Drives the publish progress toast.
+  const [lastIntent, setLastIntent] = useState<"save" | "publish" | "unpublish">("save");
+  const [toastDismissed, setToastDismissed] = useState(false);
 
   /* ---- Field state ---- */
   const [title, setTitle] = useState(post?.title ?? "");
@@ -386,6 +394,14 @@ export default function PostEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
 
+  // Auto-dismiss the success toast after a few seconds (errors stay until closed).
+  useEffect(() => {
+    if (state.ok && !pending) {
+      const t = setTimeout(() => setToastDismissed(true), 6000);
+      return () => clearTimeout(t);
+    }
+  }, [state, pending]);
+
   /* ---- Submit / navigation guards ---- */
   // In-app navigation guard for the "All posts" link. Uses the styled modal;
   // the browser's own beforeunload dialog still covers real tab close/refresh.
@@ -434,6 +450,10 @@ export default function PostEditor({
       tone: intent === "unpublish" ? "danger" : "default",
     }).then((ok) => {
       if (ok) {
+        setLastIntent(
+          intent === "publish" ? "publish" : intent === "unpublish" ? "unpublish" : "save"
+        );
+        setToastDismissed(false);
         bypassConfirm.current = true;
         form.requestSubmit(submitter ?? undefined);
       }
@@ -962,6 +982,66 @@ export default function PostEditor({
 
   return (
     <div className="flex h-screen flex-col bg-[#F7F8FA] font-sans text-zinc-900">
+      {/* ---- Publish progress toast ---- */}
+      {(pending || ((state.ok || state.error) && !toastDismissed)) && (
+        <div
+          role={state.error ? "alert" : "status"}
+          className="fade-in fixed bottom-6 right-6 z-50 max-w-sm"
+        >
+          {pending ? (
+            <div className="flex items-center gap-3 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+              <span className="spinner" />
+              {lastIntent === "publish"
+                ? publishDate > todayStr
+                  ? "Scheduling…"
+                  : "Publishing…"
+                : lastIntent === "unpublish"
+                  ? "Unpublishing…"
+                  : "Saving…"}
+            </div>
+          ) : state.error ? (
+            <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 shadow-xl">
+              <XCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-red-500" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-red-700">Couldn&apos;t save</p>
+                <p className="mt-0.5 text-xs text-zinc-500">{state.error}</p>
+              </div>
+              <button
+                onClick={() => setToastDismissed(true)}
+                className="shrink-0 text-zinc-400 transition-colors hover:text-zinc-700"
+                aria-label="Dismiss"
+              >
+                <XIcon size={15} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 shadow-xl">
+              <CheckCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-emerald-500" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-zinc-900">{state.message}</p>
+                {isPublished && hostedPostUrl && (
+                  <a
+                    href={hostedPostUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  >
+                    View live ↗
+                  </a>
+                )}
+              </div>
+              <button
+                onClick={() => setToastDismissed(true)}
+                className="shrink-0 text-zinc-400 transition-colors hover:text-zinc-700"
+                aria-label="Dismiss"
+              >
+                <XIcon size={15} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ---- Top action bar ---- */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4">
         <Link
@@ -1126,17 +1206,6 @@ export default function PostEditor({
                 >
                   <Icon name="panel" className="h-3.5 w-3.5" /> Show outline
                 </button>
-              )}
-
-              {state.error && (
-                <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-                  {state.error}
-                </div>
-              )}
-              {state.ok && state.message && (
-                <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
-                  {state.message}
-                </div>
               )}
 
               {/* Title + subtitle */}

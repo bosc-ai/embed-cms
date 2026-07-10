@@ -812,15 +812,22 @@ export default function ContentStudioDashboard({
   const statusPill = (post: Post) => {
     const isPub = post.status === "published";
     const scheduled = isPub && post.publishedAt && new Date(post.publishedAt).getTime() > now;
-    const [bg, text, dot, label] = scheduled
-      ? ["bg-violet-50", "text-violet-700", "bg-violet-500", "Scheduled"]
-      : isPub
-        ? ["bg-emerald-50", "text-emerald-700", "bg-emerald-500", "Live"]
-        : ["bg-amber-50", "text-amber-700", "bg-amber-500", "Draft"];
+    // A published post is only truly "Live" once the site connection is verified;
+    // otherwise it's published in EmbedCMS but may not be showing on their site.
+    const s = scheduled
+      ? { bg: "bg-violet-50", text: "text-violet-700", dot: "bg-violet-500", label: "Scheduled", title: "Scheduled — it will go live automatically on its date." }
+      : !isPub
+        ? { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Draft", title: "Draft — not published yet." }
+        : site.verified
+          ? { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Live", title: "Live on your connected site." }
+          : { bg: "bg-sky-50", text: "text-sky-700", dot: "bg-sky-500", label: "Published", title: "Published in EmbedCMS. Connect your site in Settings to confirm it's showing on your website." };
     return (
-      <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", bg, text)}>
-        <span className={cx("h-1.5 w-1.5 rounded-full", dot)} />
-        {label}
+      <span
+        title={s.title}
+        className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", s.bg, s.text)}
+      >
+        <span className={cx("h-1.5 w-1.5 rounded-full", s.dot)} />
+        {s.label}
       </span>
     );
   };
