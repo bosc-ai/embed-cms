@@ -8,6 +8,7 @@ import {
   QuestionIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { verifySiteConnectionAction } from "@/lib/actions";
+import { blogPathFromUrl } from "@/lib/paths";
 
 type VerifyResult = {
   ok: boolean;
@@ -20,12 +21,19 @@ export default function SiteConnectionVerifier({
   publicKey,
   baseUrl,
   domain,
+  blogBaseUrl,
 }: {
   siteId: string;
   publicKey: string;
   baseUrl: string;
   domain?: string | null;
+  blogBaseUrl?: string | null;
 }) {
+  // The path the customer serves their blog from (e.g. "/knowledge-hub"),
+  // taken from their Public blog URL. Every snippet below uses this, not a
+  // hardcoded "/blog", so posts route to their existing page.
+  const basePath = blogPathFromUrl(blogBaseUrl);
+  const proxyBase = `${baseUrl}/sites/${publicKey}/blog`;
   const [url, setUrl] = useState(domain ? `https://${domain}` : "");
   const [verifying, setVerifying] = useState(false);
   const [result, setResult] = useState<VerifyResult | null>(null);
@@ -88,18 +96,40 @@ export default function SiteConnectionVerifier({
   defer
 ></script>`;
 
-  const nextJsRouteExample = `// app/blog/page.tsx (Next.js App Router)
-import { notFound } from "next/navigation";
+  const nextJsRouteExample = `// 1. List page  ->  app${basePath}/page.tsx  (Next.js App Router)
 import { CMSBlogIndex } from "@/components/CMSBlog";
 
-export default async function BlogPage() {
-  const res = await fetch("${baseUrl}/api/v1/posts?site=${publicKey}&type=blog", {
-    next: { revalidate: 60 }
+export default async function Page() {
+  const res = await fetch("${baseUrl}/api/v1/posts?site=${publicKey}", {
+    next: { revalidate: 60 },
   });
+  const data = await res.json();
+  return <CMSBlogIndex site={data.site} posts={data.posts} basePath="${basePath}" />;
+}
+
+// 2. Single post  ->  app${basePath}/[slug]/page.tsx
+import { notFound } from "next/navigation";
+import { CMSBlogPost } from "@/components/CMSBlog";
+
+export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const res = await fetch(
+    "${baseUrl}/api/v1/posts/" + slug + "?site=${publicKey}",
+    { next: { revalidate: 60 } }
+  );
   if (!res.ok) notFound();
   const data = await res.json();
-  
-  return <CMSBlogIndex site={data.site} posts={data.posts} contentType="blog" basePath="/blog" />;
+  return <CMSBlogPost site={data.site} post={data.post} basePath="${basePath}" />;
+}`;
+
+  // Simplest path: reverse-proxy their base path to our hosted blog, so posts
+  // render at their own {basePath}/{slug} with no page code at all.
+  const proxySnippet = `// next.config.js  — serve posts at ${basePath} with zero page code
+async rewrites() {
+  return [
+    { source: "${basePath}", destination: "${proxyBase}" },
+    { source: "${basePath}/:path*", destination: "${proxyBase}/:path*" },
+  ];
 }`;
 
   return (
@@ -164,12 +194,33 @@ export default async function BlogPage() {
           <WrenchIcon size={18} className="text-brand" /> Integration Setup Guide
         </h3>
         <p className="text-xs text-zinc-500">
-          Choose the connection method that best fits your website development stack:
+          Your posts will be served from{" "}
+          <code className="rounded bg-zinc-100 px-1 py-0.5 text-[11px] text-zinc-700">
+            {basePath}
+          </code>{" "}
+          (from your Public blog URL). Pick the method that fits your stack:
         </p>
 
         <div className="rounded-lg border border-zinc-200 bg-white p-3 text-zinc-700 space-y-3">
-          {/* Method 1: Next.js SSR */}
+          {/* Method 0: Reverse proxy — simplest */}
           <details className="group" open>
+            <summary className="cursor-pointer text-xs font-semibold text-zinc-800 hover:text-brand flex justify-between items-center select-none">
+              <span>Reverse Proxy (simplest — no page code, serves at {basePath})</span>
+              <span className="text-zinc-400 group-open:rotate-180 transition">▼</span>
+            </summary>
+            <div className="mt-2 space-y-2 pl-3 border-l-2 border-brand/40">
+              <p className="text-[11px] text-zinc-500 leading-relaxed">
+                Add these rewrites so <code className="bg-zinc-100 px-1 rounded">{basePath}</code>{" "}
+                and every post under it render from our hosted blog on your own domain — nothing else to build.
+              </p>
+              <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 text-[10px] font-mono text-zinc-300 leading-relaxed">
+                <code>{proxySnippet}</code>
+              </pre>
+            </div>
+          </details>
+
+          {/* Method 1: Next.js SSR */}
+          <details className="group">
             <summary className="cursor-pointer text-xs font-semibold text-zinc-800 hover:text-brand flex justify-between items-center select-none">
               <span>Method 1: Next.js SSR Integration (Best for SEO - Recommended)</span>
               <span className="text-zinc-400 group-open:rotate-180 transition">▼</span>
@@ -242,7 +293,8 @@ export default async function BlogPage() {
               <span className="text-zinc-400 group-open:rotate-180 transition">▼</span>
             </summary>
             <p className="mt-2 text-zinc-500 leading-relaxed">
-              If you have local routes (like <code className="bg-zinc-100 px-1 rounded">/blog/page.tsx</code>), Next.js local routing takes priority over <code className="bg-zinc-100 px-1 rounded">vercel.json</code> path rewrites. To fix layout formatting and enable native integration, clear the rewrites in your <code className="bg-zinc-100 px-1 rounded">vercel.json</code> file and use the native SSR page templates provided in this guide instead.
+              If you already have a local route at{" "}
+              <code className="bg-zinc-100 px-1 rounded">app{basePath}/page.tsx</code>, Next.js local routing takes priority over rewrites. Either remove that local route to let the reverse proxy serve it, or drop the rewrites and use the SSR page templates above instead — don&apos;t use both for the same path.
             </p>
           </details>
 

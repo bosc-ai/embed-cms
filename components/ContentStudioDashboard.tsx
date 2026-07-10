@@ -1391,7 +1391,7 @@ export default function ContentStudioDashboard({
                   <p className="mt-1 text-sm text-zinc-500">Connection, domains, and site configuration.</p>
                 </div>
 
-                <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} baseUrl={baseUrl} domain={site.domain} />
+                <SiteConnectionVerifier siteId={site.id} publicKey={site.publicKey} baseUrl={baseUrl} domain={site.domain} blogBaseUrl={site.blogBaseUrl} />
 
                 <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/[0.03]">
                   <h2 className="text-base font-bold text-zinc-900">Site configuration</h2>

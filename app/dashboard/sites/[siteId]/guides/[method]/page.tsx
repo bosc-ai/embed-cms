@@ -3,11 +3,13 @@ import Link from "next/link";
 import { requireAccount } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
+import { blogPathFromUrl } from "@/lib/paths";
 import CopyButton from "@/components/CopyButton";
 
 type GuideSite = {
   id: string;
   publicKey: string;
+  basePath: string;
 };
 
 async function getBaseUrl() {
@@ -33,15 +35,22 @@ export default async function GuidePage({
 
   const baseUrl = await getBaseUrl();
   const ssrBase = `${baseUrl}/sites/${site.publicKey}/blog`;
+  // The customer's own blog path (e.g. "/knowledge-hub"), from their Public
+  // blog URL. All snippets use this instead of a hardcoded "/blog".
+  const guideSite: GuideSite = {
+    id: site.id,
+    publicKey: site.publicKey,
+    basePath: blogPathFromUrl(site.blogBaseUrl),
+  };
 
   if (method === "js-widget") {
-    return <JsWidgetGuide site={site} baseUrl={baseUrl} />;
+    return <JsWidgetGuide site={guideSite} baseUrl={baseUrl} />;
   } else if (method === "reverse-proxy") {
-    return <ReverseProxyGuide site={site} ssrBase={ssrBase} baseUrl={baseUrl} />;
+    return <ReverseProxyGuide site={guideSite} ssrBase={ssrBase} baseUrl={baseUrl} />;
   } else if (method === "headless-api") {
-    return <HeadlessApiGuide site={site} baseUrl={baseUrl} />;
+    return <HeadlessApiGuide site={guideSite} baseUrl={baseUrl} />;
   } else if (method === "webhooks") {
-    return <WebhooksGuide site={site} />;
+    return <WebhooksGuide site={guideSite} />;
   }
 
   notFound();
@@ -183,14 +192,15 @@ function ReverseProxyGuide({
   baseUrl: string;
 }) {
   const host = baseUrl.replace(/^https?:\/\//, "");
+  const bp = site.basePath;
   const vercelJson = `{
   "rewrites": [
-    { "source": "/blog", "destination": "${ssrBase}" },
-    { "source": "/blog/:path*", "destination": "${ssrBase}/:path*" }
+    { "source": "${bp}", "destination": "${ssrBase}" },
+    { "source": "${bp}/:path*", "destination": "${ssrBase}/:path*" }
   ]
 }`;
 
-  const nginxConf = `location /blog/ {
+  const nginxConf = `location ${bp}/ {
   proxy_pass ${ssrBase}/;
   proxy_set_header Host ${host};
 }`;
@@ -243,7 +253,7 @@ function ReverseProxyGuide({
 
           <div className="space-y-1">
             <p className="font-semibold text-zinc-700">3. Deploy the changes to Vercel.</p>
-            <p className="text-sm text-zinc-500">Visiting <code>yourdomain.com/blog</code> will now pull and render the styled blog pages instantly without changes to your frontend routing.</p>
+            <p className="text-sm text-zinc-500">Visiting <code>yourdomain.com{bp}</code> will now pull and render the styled blog pages instantly without changes to your frontend routing.</p>
           </div>
         </div>
       </section>
@@ -290,7 +300,7 @@ function HeadlessApiGuide({ site, baseUrl }: { site: GuideSite; baseUrl: string 
   const listUrl = `${baseUrl}/api/v1/posts?site=${site.publicKey}`;
   const detailsUrl = `${baseUrl}/api/v1/posts/welcome-to-our-blog?site=${site.publicKey}`;
 
-  const nextCode = `// app/blog/page.tsx (Next.js App Router)
+  const nextCode = `// app${site.basePath}/page.tsx (Next.js App Router)
 import Link from 'next/link';
 
 interface Post {
@@ -316,7 +326,7 @@ export default async function BlogIndex() {
           <div key={post.id} className="border border-zinc-200 rounded-xl p-5 hover:shadow-md transition">
             <h2 className="text-xl font-bold">{post.title}</h2>
             <p className="text-sm text-zinc-500 mt-2">{post.excerpt}</p>
-            <Link href={\`/blog/\${post.slug}\`} className="mt-4 inline-block text-green-600 font-semibold">
+            <Link href={\`${site.basePath}/\${post.slug}\`} className="mt-4 inline-block text-green-600 font-semibold">
               Read More &rarr;
             </Link>
           </div>

@@ -20,6 +20,7 @@ import {
 } from "./account";
 import { isAssignableRole, type AssignableRole } from "./roles";
 import { isBillingCycle, isPlanTier } from "./plans";
+import { blogPathFromUrl } from "./paths";
 import { generatePublicKey, slugify } from "./keys";
 import { parseFaqs } from "./content";
 import type { FormState } from "./types";
@@ -730,6 +731,10 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
   // Remove trailing slash for consistent path joining
   targetUrl = targetUrl.replace(/\/+$/, "");
 
+  // The path the customer serves their blog from (e.g. "/knowledge-hub"),
+  // derived from their Public blog URL. Default "/blog".
+  const basePath = blogPathFromUrl(site.blogBaseUrl);
+
   const markVerified = async (verified: boolean) => {
     await prisma.site.update({
       where: { id: site.id },
@@ -757,25 +762,35 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
       widgetDetected = hasScript && hasKey;
     }
 
-    // Check 2: Reverse Proxy — try /blog and look for EmbedCMS-rendered content
+    // Check 2: Reverse Proxy / SSR — try the customer's own blog path (from
+    // their Public blog URL), then /blog as a fallback, and look for
+    // EmbedCMS-rendered content.
     if (!widgetDetected) {
-      try {
-        const blogRes = await fetch(`${targetUrl}/blog`, {
-          headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
-          signal: AbortSignal.timeout(8000),
-          redirect: "follow",
-        });
-        if (blogRes.ok) {
-          const blogHtml = await blogRes.text();
-          // Our hosted blog pages include site name, embed-cms identifiers, or the publicKey
-          proxyDetected =
-            blogHtml.includes(site.publicKey) ||
-            blogHtml.includes("embedcms") ||
-            blogHtml.includes("EmbedCMS") ||
-            blogHtml.includes(site.name);
+      const candidatePaths = Array.from(new Set([basePath, "/blog"]));
+      for (const p of candidatePaths) {
+        try {
+          const blogRes = await fetch(`${targetUrl}${p}`, {
+            headers: { "User-Agent": "EmbedCMS-Connection-Verifier/1.0" },
+            signal: AbortSignal.timeout(8000),
+            redirect: "follow",
+          });
+          if (blogRes.ok) {
+            const blogHtml = await blogRes.text();
+            // Our hosted blog pages include the site name, embed-cms
+            // identifiers, or the publicKey.
+            if (
+              blogHtml.includes(site.publicKey) ||
+              blogHtml.includes("embedcms") ||
+              blogHtml.includes("EmbedCMS") ||
+              blogHtml.includes(site.name)
+            ) {
+              proxyDetected = true;
+              break;
+            }
+          }
+        } catch {
+          // that path not reachable — try the next candidate
         }
-      } catch {
-        // /blog path not available, that's fine
       }
     }
 
@@ -800,7 +815,7 @@ export async function verifySiteConnectionAction(siteId: string, urlString: stri
 
     return {
       ok: false,
-      error: `EmbedCMS was not detected on "${targetUrl}" or "${targetUrl}/blog". Choose one of the integration methods below to connect your website.`,
+      error: `EmbedCMS was not detected on "${targetUrl}" or "${targetUrl}${basePath}". Choose one of the integration methods below to connect your website.`,
     };
   } catch (err) {
     try { await markVerified(false); } catch { /* ignore */ }
