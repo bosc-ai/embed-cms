@@ -300,7 +300,7 @@ export default function PostEditor({
   /* ---- UI state ---- */
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
+  const [activeView, setActiveView] = useState<"edit" | "preview" | "split">("edit");
   const [panel, setPanel] = useState<"post" | "seo">("post");
   const [focusMode, setFocusMode] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(true);
@@ -558,7 +558,7 @@ export default function PostEditor({
   }
 
   function goToHeading(lineIndex: number) {
-    if (activeView !== "edit") setActiveView("edit");
+    if (activeView === "preview") setActiveView("edit");
     requestAnimationFrame(() => {
       const ta = textareaRef.current;
       if (!ta) return;
@@ -1134,17 +1134,28 @@ export default function PostEditor({
         </span>
 
         <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveView(activeView === "edit" ? "preview" : "edit")}
-            className={cx(
-              "flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
-              activeView === "preview" ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100",
-            )}
-          >
-            <Icon name="eye" className="h-4 w-4" />
-            <span className="hidden sm:inline">Preview</span>
-          </button>
+          <div className="flex items-center rounded-lg border border-zinc-200 bg-white p-0.5 text-xs font-semibold">
+            {([
+              { v: "edit", label: "Write", icon: "code", cls: "" },
+              { v: "split", label: "Split", icon: "panel", cls: "hidden lg:flex" },
+              { v: "preview", label: "Preview", icon: "eye", cls: "" },
+            ] as const).map((opt) => (
+              <button
+                key={opt.v}
+                type="button"
+                onClick={() => setActiveView(opt.v)}
+                title={`${opt.label} view`}
+                className={cx(
+                  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition-colors",
+                  opt.cls,
+                  activeView === opt.v ? "bg-zinc-900 text-white" : "text-zinc-500 hover:text-zinc-800",
+                )}
+              >
+                <Icon name={opt.icon} className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{opt.label}</span>
+              </button>
+            ))}
+          </div>
 
           {isPublished && hostedPostUrl && (
             <a
@@ -1201,8 +1212,8 @@ export default function PostEditor({
 
       {/* ---- Workspace ---- */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        {/* Outline (left) */}
-        {!focusMode && outlineOpen && (
+        {/* Outline (left) — hidden in split view to give both panes room */}
+        {!focusMode && outlineOpen && activeView !== "split" && (
           <aside className="hidden w-60 shrink-0 flex-col border-r border-zinc-200 bg-white lg:flex lg:overflow-y-auto">
             <div className="flex items-center justify-between px-4 py-3.5">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Outline</h3>
@@ -1265,13 +1276,13 @@ export default function PostEditor({
               id={editorFormId}
               action={formAction}
               onSubmit={handleEditorSubmit}
-              className={cx("mx-auto w-full px-4 py-6 sm:px-8", focusMode ? "max-w-3xl" : "max-w-3xl")}
+              className={cx("mx-auto w-full px-4 py-6 sm:px-8", activeView === "split" ? "max-w-6xl" : "max-w-3xl")}
             >
               <input type="hidden" name="siteId" value={siteId} />
               <input type="hidden" name="postId" value={post?.id ?? ""} />
               <input type="hidden" name="faqs" value={JSON.stringify(completedFaqs)} />
 
-              {!focusMode && !outlineOpen && (
+              {!focusMode && !outlineOpen && activeView !== "split" && (
                 <button
                   type="button"
                   onClick={() => setOutlineOpen(true)}
@@ -1297,9 +1308,10 @@ export default function PostEditor({
                 className="mt-2 w-full bg-transparent text-base text-zinc-500 outline-none placeholder:text-zinc-300"
               />
 
-              {/* Editor / preview */}
-              {activeView === "edit" ? (
-                <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/[0.03]">
+              {/* Editor / preview — side by side in split view */}
+              <div className={cx("mt-5", activeView === "split" && "grid gap-4 lg:grid-cols-2 lg:items-start")}>
+              {activeView !== "preview" && (
+                <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/[0.03]">
                   {/* Toolbar */}
                   <div className="flex flex-wrap items-center gap-0.5 border-b border-zinc-100 bg-white px-2 py-1.5">
                     <select
@@ -1368,8 +1380,9 @@ export default function PostEditor({
                     className="min-h-[52vh] w-full resize-none border-none bg-white p-5 font-mono text-[13.5px] leading-relaxed text-zinc-700 outline-none sm:p-6 lg:min-h-[calc(100vh-15rem)]"
                   />
                 </div>
-              ) : (
-                <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/[0.03] sm:p-10">
+              )}
+              {activeView !== "edit" && (
+                <div className={cx("rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/[0.03]", activeView !== "split" && "sm:p-10")}>
                   {cover && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={cover} alt="" className="mb-6 max-h-80 w-full rounded-xl object-cover" />
@@ -1392,6 +1405,7 @@ export default function PostEditor({
                   )}
                 </div>
               )}
+              </div>
             </form>
           </div>
 
