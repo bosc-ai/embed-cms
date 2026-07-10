@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -88,31 +88,31 @@ function ApiDemo() {
   const loading = postsState.siteKey !== siteKey || detailLoading;
 
   if (loading && !activePost) {
-    return <div className="text-center text-zinc-500 py-12">Querying REST API endpoint...</div>;
+    return <div className="py-12 text-center text-[15px] text-[#a1a1aa]">Querying REST API endpoint...</div>;
   }
 
   if (error) {
-    return <div className="text-center text-red-400 py-12">Error: {error}</div>;
+    return <div className="py-12 text-center text-[15px] text-[#dc2626]">Error: {error}</div>;
   }
 
   if (activePost) {
     return (
-      <div className="max-w-2xl mx-auto">
+      <div className="mx-auto max-w-2xl">
         <button
           onClick={() => setActivePost(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition mb-6"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#167a45] transition hover:text-[#0e5c33]"
         >
           &larr; Back to all posts
         </button>
-        <span className="inline-block rounded bg-emerald-950 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 text-xs font-bold mb-4">
+        <span className="num mb-4 inline-block rounded border border-[#d3ead9] bg-[#f0fdf4] px-2 py-0.5 text-xs font-bold text-[#167a45]">
           {activePost.type.toUpperCase()}
         </span>
-        <h2 className="text-3xl font-extrabold text-white leading-tight mb-2">{activePost.title}</h2>
-        <div className="text-xs text-zinc-500 mb-6">
+        <h2 className="mb-2 text-3xl font-extrabold leading-tight text-[#18181b]">{activePost.title}</h2>
+        <div className="mb-6 text-xs text-[#a1a1aa]">
           Published {new Date(activePost.publishedAt || activePost.createdAt).toLocaleDateString()}
         </div>
-        <div 
-          className="prose prose-invert max-w-none text-zinc-400 leading-relaxed space-y-4"
+        <div
+          className="prose max-w-none space-y-4 leading-relaxed text-[#52525b]"
           dangerouslySetInnerHTML={{ __html: activePost.content }}
         />
       </div>
@@ -122,23 +122,23 @@ function ApiDemo() {
   return (
     <div>
       {posts.length === 0 ? (
-        <div className="text-center text-zinc-500 py-12">No posts found for this site key.</div>
+        <div className="py-12 text-center text-[15px] text-[#a1a1aa]">No posts found for this site key.</div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-3">
           {posts.map((post) => (
             <div
               key={post.id}
               onClick={() => fetchPostDetail(post.slug)}
-              className="rounded-xl border border-zinc-900 bg-zinc-900/10 p-6 hover:border-zinc-800 transition cursor-pointer flex flex-col justify-between"
+              className="flex cursor-pointer flex-col justify-between rounded-xl border border-[#e4e4e7] bg-white p-6 transition hover:border-[#c9c9cd]"
             >
               <div>
-                <span className="inline-block rounded bg-emerald-950 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold mb-3">
+                <span className="num mb-3 inline-block rounded border border-[#d3ead9] bg-[#f0fdf4] px-1.5 py-0.5 text-[10px] font-bold text-[#167a45]">
                   {post.type.toUpperCase()}
                 </span>
-                <h3 className="text-base font-bold text-white mb-2 line-clamp-2">{post.title}</h3>
-                <p className="text-xs text-zinc-500 line-clamp-3 mb-4">{post.excerpt || ""}</p>
+                <h3 className="mb-2 line-clamp-2 text-base font-bold text-[#18181b]">{post.title}</h3>
+                <p className="mb-4 line-clamp-3 text-xs text-[#71717a]">{post.excerpt || ""}</p>
               </div>
-              <span className="text-[10px] text-zinc-600 block border-t border-zinc-900 pt-3">
+              <span className="block border-t border-[#ececec] pt-3 text-[10px] text-[#a1a1aa]">
                 Updated {new Date(post.updatedAt).toLocaleDateString()}
               </span>
             </div>
@@ -151,36 +151,38 @@ function ApiDemo() {
 
 export default function HeadlessApiGuide() {
   return (
-    <div className="relative isolate overflow-hidden bg-zinc-950 py-16 sm:py-24">
-      <div className="mx-auto max-w-5xl px-6">
-        {/* Page title */}
-        <div className="mb-16">
-          <Link href="/methods" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition">
-            &larr; Back to Methods
+    <>
+      {/* Page title */}
+      <section className="border-b border-[#ececec] px-6 pb-14 pt-16">
+        <div className="mx-auto max-w-[1000px]">
+          <Link href="/methods" className="text-[13px] font-semibold text-[#167a45] transition hover:text-[#0e5c33]">
+            ← Back to methods
           </Link>
-          <span className="block text-xs font-bold uppercase tracking-widest text-emerald-500 mt-4">METHOD 2: HEADLESS JSON API</span>
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+          <p className="ledger-label mt-5 text-[#167a45]">METHOD 2: HEADLESS JSON API</p>
+          <h1 className="mt-2 text-[34px] font-bold leading-[1.1] tracking-[-0.03em] text-[#18181b] sm:text-[44px]">
             JSON REST API Integration
           </h1>
-          <p className="mt-4 text-lg text-zinc-400 max-w-3xl">
+          <p className="mt-4 max-w-[640px] text-[17px] leading-[1.6] text-[#52525b]">
             Retrieve raw JSON post payloads from our endpoints and build completely custom layouts using React, Vue, Next.js, or mobile frameworks.
           </p>
         </div>
+      </section>
 
-        {/* Documentation Section */}
-        <section className="grid gap-12 md:grid-cols-2 items-start mb-16 border-t border-zinc-900 pt-16">
-          <div className="space-y-6 text-zinc-400 leading-relaxed text-sm">
-            <h2 className="text-xl font-bold text-white">API Endpoint Specs</h2>
+      {/* Documentation Section */}
+      <section className="border-b border-[#ececec] px-6 py-16">
+        <div className="mx-auto grid max-w-[1000px] items-start gap-12 md:grid-cols-2">
+          <div className="space-y-6 text-sm leading-relaxed text-[#52525b]">
+            <h2 className="text-[18px] font-bold text-[#18181b]">API Endpoint Specs</h2>
             <div className="space-y-4">
               <div>
-                <p className="font-semibold text-zinc-300">1. Fetch Post List</p>
-                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs font-mono text-zinc-400">
+                <p className="text-[14px] font-semibold text-[#3f3f46]">1. Fetch Post List</p>
+                <pre className="num mt-1.5 overflow-x-auto rounded-lg border border-[#e4e4e7] bg-[#fafaf9] p-3 text-xs text-[#3f3f46]">
                   <code>GET /api/v1/posts?site=YOUR_KEY</code>
                 </pre>
               </div>
               <div>
-                <p className="font-semibold text-zinc-300">2. Fetch Single Post Details</p>
-                <pre className="mt-1.5 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs font-mono text-zinc-400">
+                <p className="text-[14px] font-semibold text-[#3f3f46]">2. Fetch Single Post Details</p>
+                <pre className="num mt-1.5 overflow-x-auto rounded-lg border border-[#e4e4e7] bg-[#fafaf9] p-3 text-xs text-[#3f3f46]">
                   <code>GET /api/v1/posts/:slug?site=YOUR_KEY</code>
                 </pre>
               </div>
@@ -188,15 +190,15 @@ export default function HeadlessApiGuide() {
           </div>
 
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-400 mb-3">Sample React/Next.js Code</h3>
-            <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50 shadow-2xl">
-              <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-3">
-                <span className="h-3 w-3 rounded-full bg-red-500/30" />
-                <span className="h-3 w-3 rounded-full bg-yellow-500/30" />
-                <span className="h-3 w-3 rounded-full bg-emerald-500/30" />
-                <span className="ml-2 text-xs font-mono text-zinc-500">BlogPage.tsx</span>
+            <p className="ledger-label mb-3 text-[#a1a1aa]">Sample React/Next.js Code</p>
+            <div className="overflow-hidden rounded-[10px] border border-[#e4e4e7] bg-white">
+              <div className="flex items-center gap-2 border-b border-[#ececec] bg-[#fafaf9] px-3.5 py-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="num ml-2 text-[11px] text-[#a1a1aa]">BlogPage.tsx</span>
               </div>
-              <pre className="overflow-x-auto p-6 text-[10px] leading-relaxed text-zinc-300 font-mono">
+              <pre className="m-0 overflow-x-auto p-4 num text-[11.5px] leading-[1.7] text-[#3f3f46]">
                 <code>{`async function BlogPage() {
   const res = await fetch('https://embedcms.com/api/v1/posts?site=YOUR_KEY', {
     next: { revalidate: 3600 } // Cache hourly
@@ -217,21 +219,23 @@ export default function HeadlessApiGuide() {
               </pre>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Live Demo Section */}
-        <section className="border-t border-zinc-900 pt-16">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-white">Live Headless API Rendering Demo</h2>
-            <p className="text-zinc-400 mt-2">The grid below makes fetch requests to our JSON endpoint and mounts the posts client-side.</p>
+      {/* Live Demo Section */}
+      <section className="px-6 py-16">
+        <div className="mx-auto max-w-[1000px]">
+          <div className="mb-8 text-center">
+            <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#18181b]">Live Headless API Rendering Demo</h2>
+            <p className="mt-2 text-[14px] text-[#71717a]">The grid below makes fetch requests to our JSON endpoint and mounts the posts client-side.</p>
           </div>
-          <div className="rounded-2xl border border-zinc-900 bg-zinc-900/10 p-6 md:p-8">
-            <Suspense fallback={<div className="text-center text-zinc-500">Loading blog API...</div>}>
+          <div className="rounded-2xl border border-[#e4e4e7] bg-white p-6 md:p-8">
+            <Suspense fallback={<div className="text-center text-[15px] text-[#a1a1aa]">Loading blog API...</div>}>
               <ApiDemo />
             </Suspense>
           </div>
-        </section>
-      </div>
-    </div>
+        </div>
+      </section>
+    </>
   );
 }

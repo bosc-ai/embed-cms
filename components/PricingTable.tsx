@@ -20,7 +20,7 @@ export default function PricingTable() {
   return (
     <div>
       {/* Billing cycle toggle */}
-      <div className="mx-auto mb-14 flex w-fit items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900/60 p-1">
+      <div className="mx-auto mb-12 flex w-fit items-center gap-1 rounded-full border border-[#e4e4e7] bg-white p-1">
         {BILLING_CYCLES.map((c) => {
           const active = cycle === c;
           return (
@@ -28,15 +28,15 @@ export default function PricingTable() {
               key={c}
               type="button"
               onClick={() => setCycle(c)}
-              className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                active ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"
+              className={`relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors ${
+                active ? "bg-brand text-white" : "text-[#71717a] hover:text-[#18181b]"
               }`}
             >
               {CYCLE_LABEL[c]}
               {CYCLE_SAVE[c] && (
                 <span
-                  className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    active ? "bg-zinc-950/15 text-zinc-900" : "bg-emerald-500/15 text-emerald-400"
+                  className={`num ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    active ? "bg-white/20 text-white" : "bg-[#f0fdf4] text-[#167a45]"
                   }`}
                 >
                   {CYCLE_SAVE[c]}
@@ -47,8 +47,8 @@ export default function PricingTable() {
         })}
       </div>
 
-      {/* Tiers — middle (Pro) is elevated, so they're deliberately not equal cards */}
-      <div className="mx-auto grid max-w-5xl items-center gap-6 lg:grid-cols-3">
+      {/* Tiers — Pro is elevated, deliberately not equal cards */}
+      <div className="mx-auto grid max-w-5xl items-center gap-5 lg:grid-cols-3">
         {PLAN_TIERS.map((tier) => {
           const def = PLANS[tier];
           const mo = monthlyEquivalent(tier, cycle);
@@ -57,40 +57,34 @@ export default function PricingTable() {
           return (
             <div
               key={tier}
-              className={`flex flex-col rounded-2xl border p-8 transition ${
+              className={`flex flex-col rounded-2xl border bg-white p-7 transition ${
                 hot
-                  ? "border-emerald-500/70 bg-zinc-900/50 shadow-2xl shadow-emerald-500/10 lg:-my-4 lg:py-12"
-                  : "border-zinc-800 bg-zinc-900/10 hover:border-zinc-700"
+                  ? "border-brand shadow-[0_0_0_3px_#dcfce7] lg:-my-4 lg:py-11"
+                  : "border-[#e4e4e7] hover:border-[#c9c9cd]"
               }`}
             >
               {hot && (
-                <span className="mb-4 w-fit rounded-full bg-emerald-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-950">
+                <span className="num mb-4 w-fit rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-[0.05em] text-white">
                   Most popular
                 </span>
               )}
-              <h3 className="text-xl font-bold text-white">{def.name}</h3>
-              <p className="mt-2 text-sm text-zinc-500">{def.tagline}</p>
+              <h3 className="text-[18px] font-bold text-[#18181b]">{def.name}</h3>
+              <p className="mt-2 text-[13px] text-[#71717a]">{def.tagline}</p>
 
-              <div className="mt-6 flex items-baseline text-white">
-                <span className="font-mono text-5xl font-extrabold tracking-tight tabular-nums">
-                  ${mo}
-                </span>
-                <span className="ml-1 text-sm font-semibold text-zinc-500">/mo</span>
+              <div className="mt-6 flex items-baseline text-[#18181b]">
+                <span className="num text-[44px] font-bold tracking-[-0.03em]">${mo}</span>
+                <span className="ml-1 text-[13px] font-medium text-[#a1a1aa]">/mo</span>
               </div>
-              <p className="mt-1 h-4 text-xs text-zinc-500">
+              <p className="mt-1 num h-4 text-[11px] text-[#a1a1aa]">
                 {cycle === "monthly"
                   ? "billed monthly"
                   : `billed ${CYCLE_LABEL[cycle].toLowerCase()} · $${total}`}
               </p>
 
-              <ul className="mt-8 space-y-3 text-sm text-zinc-300">
+              <ul className="mt-7 space-y-2.5 text-[13.5px] text-[#3f3f46]">
                 {def.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
-                    <CheckIcon
-                      size={16}
-                      weight="bold"
-                      className="mt-0.5 shrink-0 text-emerald-500"
-                    />
+                    <CheckIcon size={15} weight="bold" className="mt-0.5 shrink-0 text-brand" />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -98,10 +92,10 @@ export default function PricingTable() {
 
               <Link
                 href="/signup"
-                className={`btn mt-8 w-full ${
+                className={`mt-7 block rounded-lg py-2.5 text-center text-[13.5px] font-semibold transition ${
                   hot
-                    ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-                    : "border border-zinc-700 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+                    ? "bg-brand text-white hover:bg-[#1c8a4e]"
+                    : "border border-[#e4e4e7] bg-white text-[#3f3f46] hover:bg-[#f7f7f6]"
                 }`}
               >
                 Get {def.name}
@@ -111,7 +105,7 @@ export default function PricingTable() {
         })}
       </div>
 
-      <p className="mt-10 text-center text-xs text-zinc-500">
+      <p className="mt-10 text-center num text-[11.5px] text-[#a1a1aa]">
         Prices in USD. Plans are activated by our team after checkout while online payments roll out.
       </p>
     </div>

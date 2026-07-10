@@ -1,8 +1,21 @@
 "use client";
 
-import React, { useEffect, Suspense } from "react";
+import { useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+
+const INSTALL = `<!-- 1. Mount point container -->
+<div id="embedcms-content"></div>
+
+<!-- 2. JS widget script -->
+<script
+  src="https://cms.serves.in/embed.js"
+  data-site="YOUR_PUBLIC_KEY"
+  data-target="#embedcms-content"
+  data-theme="light"
+  data-accent="#22a45d"
+  defer
+></script>`;
 
 function WidgetDemo() {
   const searchParams = useSearchParams();
@@ -13,98 +26,108 @@ function WidgetDemo() {
     s.src = "/embed.js";
     s.setAttribute("data-site", siteKey);
     s.setAttribute("data-target", "#embedcms-content");
-    s.setAttribute("data-theme", "dark");
-    s.setAttribute("data-accent", "#10b981");
+    s.setAttribute("data-theme", "light");
+    s.setAttribute("data-accent", "#22a45d");
     s.async = true;
     document.body.appendChild(s);
-
     return () => {
       document.body.removeChild(s);
     };
   }, [siteKey]);
 
+  return <div className="min-h-[300px]" id="embedcms-content" />;
+}
+
+function Ic({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-[300px]" id="embedcms-content">
-      {/* Widget mounts here */}
-    </div>
+    <code className="num rounded bg-[#f4f4f5] px-1.5 py-0.5 text-[12px] text-[#3f3f46]">
+      {children}
+    </code>
   );
 }
 
 export default function JsWidgetGuide() {
   return (
-    <div className="relative isolate overflow-hidden bg-zinc-950 py-16 sm:py-24">
-      <div className="mx-auto max-w-5xl px-6">
-        {/* Page title */}
-        <div className="mb-16">
-          <Link href="/methods" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition">
-            &larr; Back to Methods
+    <>
+      <section className="border-b border-[#ececec] px-6 pb-14 pt-16">
+        <div className="mx-auto max-w-[1000px]">
+          <Link href="/methods" className="text-[13px] font-semibold text-[#167a45] transition hover:text-[#0e5c33]">
+            ← Back to methods
           </Link>
-          <span className="block text-xs font-bold uppercase tracking-widest text-emerald-500 mt-4">METHOD 1: JAVASCRIPT WIDGET</span>
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            JavaScript Snippet Integration
+          <p className="ledger-label mt-5 text-[#167a45]">Method 1 · JavaScript widget</p>
+          <h1 className="mt-2 text-[34px] font-bold leading-[1.1] tracking-[-0.03em] text-[#18181b] sm:text-[44px]">
+            JavaScript snippet integration
           </h1>
-          <p className="mt-4 text-lg text-zinc-400 max-w-3xl">
-            Copy and paste a simple 2-line HTML code block to mount a fully responsive, interactive blog on any page or CMS.
+          <p className="mt-4 max-w-[640px] text-[17px] leading-[1.6] text-[#52525b]">
+            Copy and paste a simple 2-line HTML block to mount a fully responsive, interactive blog
+            on any page or CMS.
           </p>
         </div>
+      </section>
 
-        {/* Documentation Section */}
-        <section className="grid gap-12 md:grid-cols-2 items-start mb-16 border-t border-zinc-900 pt-16">
-          <div className="space-y-6 text-zinc-400 leading-relaxed text-sm">
-            <h2 className="text-xl font-bold text-white">How it Works</h2>
+      <section className="border-b border-[#ececec] px-6 py-16">
+        <div className="mx-auto grid max-w-[1000px] items-start gap-10 md:grid-cols-2">
+          <div className="space-y-4 text-[14px] leading-[1.7] text-[#52525b]">
+            <h2 className="text-[18px] font-bold text-[#18181b]">How it works</h2>
             <p>
-              The widget loads a small, performance-optimized JavaScript file (`embed.js`) that queries the public REST API and builds an interactive blog grid directly inside your page&apos;s DOM.
+              The widget loads a small, performance-optimized JavaScript file (<Ic>embed.js</Ic>)
+              that queries the public REST API and builds an interactive blog grid directly inside
+              your page&apos;s DOM.
             </p>
-
-            <h2 className="text-xl font-bold text-white pt-4">Configuration Attributes</h2>
-            <ul className="space-y-3">
-              <li><strong>data-site</strong>: Your site&apos;s unique Public API Key (found in site settings).</li>
-              <li><strong>data-target</strong>: CSS selector of the container element where the blog should render (e.g. `#embedcms-content`).</li>
-              <li><strong>data-theme</strong>: Set layout color scheme: `light`, `dark`, or `auto` (detects user OS preference).</li>
-              <li><strong>data-accent</strong>: Hex color override for active badges, links, and search focus states (e.g. `#10b981`).</li>
+            <h2 className="pt-2 text-[18px] font-bold text-[#18181b]">Configuration attributes</h2>
+            <ul className="space-y-2.5">
+              <li>
+                <Ic>data-site</Ic> — your site&apos;s unique public API key (found in site settings).
+              </li>
+              <li>
+                <Ic>data-target</Ic> — CSS selector of the container the blog renders into (e.g.{" "}
+                <Ic>#embedcms-content</Ic>).
+              </li>
+              <li>
+                <Ic>data-theme</Ic> — layout color scheme: <Ic>light</Ic>, <Ic>dark</Ic>, or{" "}
+                <Ic>auto</Ic>.
+              </li>
+              <li>
+                <Ic>data-accent</Ic> — hex color override for badges, links, and search focus (e.g.{" "}
+                <Ic>#22a45d</Ic>).
+              </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-400 mb-3">Installation Code</h3>
-            <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50 shadow-2xl">
-              <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-3">
-                <span className="h-3 w-3 rounded-full bg-red-500/30" />
-                <span className="h-3 w-3 rounded-full bg-yellow-500/30" />
-                <span className="h-3 w-3 rounded-full bg-emerald-500/30" />
-                <span className="ml-2 text-xs font-mono text-zinc-500">embed.html</span>
+            <p className="ledger-label mb-3 text-[#a1a1aa]">Installation code</p>
+            <div className="overflow-hidden rounded-[10px] border border-[#e4e4e7] bg-white">
+              <div className="flex items-center gap-2 border-b border-[#ececec] bg-[#fafaf9] px-3.5 py-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e4e4e7]" />
+                <span className="num ml-2 text-[11px] text-[#a1a1aa]">embed.html</span>
               </div>
-              <pre className="overflow-x-auto p-6 text-[11px] leading-relaxed text-zinc-300 font-mono">
-                <code>{`<!-- 1. Mount point container -->
-<div id="embedcms-content"></div>
-
-<!-- 2. JS widget script -->
-<script
-  src="https://embedcms.com/embed.js"
-  data-site="YOUR_PUBLIC_KEY"
-  data-target="#embedcms-content"
-  data-theme="dark"
-  data-accent="#10b981"
-  defer
-></script>`}</code>
+              <pre className="m-0 overflow-x-auto p-4 num text-[11.5px] leading-[1.7] text-[#3f3f46]">
+                <code>{INSTALL}</code>
               </pre>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Live Demo Section */}
-        <section className="border-t border-zinc-900 pt-16">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-white">Live Interactive Widget Demo</h2>
-            <p className="text-zinc-400 mt-2">The container below is being rendered live by our `embed.js` script.</p>
+      <section className="px-6 py-16">
+        <div className="mx-auto max-w-[1000px]">
+          <div className="mb-8 text-center">
+            <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#18181b]">
+              Live interactive widget demo
+            </h2>
+            <p className="mt-2 text-[14px] text-[#71717a]">
+              The container below is rendered live by our <Ic>embed.js</Ic> script.
+            </p>
           </div>
-          <div className="rounded-2xl border border-zinc-900 bg-zinc-900/10 p-6 md:p-8">
-            <Suspense fallback={<div className="text-center text-zinc-500">Loading blog widget...</div>}>
+          <div className="rounded-2xl border border-[#e4e4e7] bg-white p-6 md:p-8">
+            <Suspense fallback={<div className="text-center text-[15px] text-[#a1a1aa]">Loading blog widget…</div>}>
               <WidgetDemo />
             </Suspense>
           </div>
-        </section>
-      </div>
-    </div>
+        </div>
+      </section>
+    </>
   );
 }

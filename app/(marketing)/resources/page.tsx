@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, Suspense } from "react";
+import { useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
 function ResourcesWidget() {
@@ -8,51 +8,43 @@ function ResourcesWidget() {
   const siteKey = searchParams.get("site") || "pub_demo";
 
   useEffect(() => {
-    // Append the embed.js script to the document body
     const s = document.createElement("script");
     s.src = "/embed.js";
     s.setAttribute("data-site", siteKey);
     s.setAttribute("data-target", "#embedcms-content");
-    s.setAttribute("data-theme", "dark");
-    s.setAttribute("data-accent", "#10b981");
+    s.setAttribute("data-theme", "light");
+    s.setAttribute("data-accent", "#22a45d");
     s.async = true;
     document.body.appendChild(s);
-
     return () => {
-      // Clean up the script when page unmounts
       document.body.removeChild(s);
     };
   }, [siteKey]);
 
-  return (
-    <div className="min-h-[400px]" id="embedcms-content">
-      {/* Widget mounts here */}
-    </div>
-  );
+  return <div className="min-h-[400px]" id="embedcms-content" />;
 }
 
 export default function Resources() {
   return (
-    <div className="relative isolate overflow-hidden bg-zinc-950 py-16 sm:py-24">
-      <div className="mx-auto max-w-5xl px-6">
-        {/* Page title */}
-        <div className="text-center mb-16">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-500">Resources &amp; Articles</span>
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+    <>
+      <section className="border-b border-[#ececec] px-6 pb-14 pt-20 text-center sm:pt-24">
+        <div className="mx-auto max-w-[760px]">
+          <p className="ledger-label text-[#167a45]">Resources &amp; articles</p>
+          <h1 className="mt-3 text-[34px] font-bold leading-[1.1] tracking-[-0.03em] text-[#18181b] sm:text-[46px]">
             Guides, logs and updates from EmbedCMS.
           </h1>
-          <p className="mt-4 text-lg text-zinc-400 max-w-2xl mx-auto">
+          <p className="mx-auto mt-5 max-w-[580px] text-[17px] leading-[1.6] text-[#52525b]">
             Learn how to integrate headless content, connect webhooks, and optimize blog SEO.
           </p>
         </div>
-
-        {/* Widget container */}
-        <div className="rounded-2xl border border-zinc-900 bg-zinc-900/10 p-6 md:p-8">
-          <Suspense fallback={<div className="text-center text-zinc-500">Loading blog resources...</div>}>
+      </section>
+      <section className="px-6 py-16">
+        <div className="mx-auto max-w-[1000px] rounded-2xl border border-[#e4e4e7] bg-white p-6 md:p-8">
+          <Suspense fallback={<div className="text-center text-[15px] text-[#a1a1aa]">Loading resources…</div>}>
             <ResourcesWidget />
           </Suspense>
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
