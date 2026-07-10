@@ -33,27 +33,33 @@ function originOf(u: string): string {
 
 function StepHead({
   n,
-  done,
+  state,
   title,
   desc,
 }: {
   n: number;
-  done: boolean;
+  state: "done" | "active" | "pending";
   title: string;
   desc?: string;
 }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3.5">
       <span
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
-          done ? "bg-brand text-white" : "bg-zinc-100 text-zinc-500"
+        className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full text-[12px] font-bold ${
+          state === "done"
+            ? "bg-brand text-white"
+            : state === "active"
+              ? "bg-[#18181b] text-white"
+              : "border-2 border-dashed border-[#d4d4d8] text-[#a1a1aa]"
         }`}
       >
-        {done ? <CheckCircleIcon size={16} weight="fill" /> : n}
+        {state === "done" ? <CheckCircleIcon size={15} weight="fill" /> : n}
       </span>
       <div className="min-w-0">
-        <h4 className="font-semibold text-zinc-900">{title}</h4>
-        {desc && <p className="mt-0.5 text-xs text-zinc-500">{desc}</p>}
+        <h4 className={`text-[15px] font-bold ${state === "pending" ? "text-[#a1a1aa]" : "text-[#18181b]"}`}>
+          {title}
+        </h4>
+        {desc && <p className="mt-0.5 text-[12px] text-[#71717a]">{desc}</p>}
       </div>
     </div>
   );
@@ -138,18 +144,18 @@ export default function SiteConnectionWizard({
   return (
     <section className="card card-pad space-y-6">
       <div>
-        <h3 className="text-base font-bold text-zinc-900">Connect your site</h3>
-        <p className="mt-1 text-sm text-zinc-500">
+        <h3 className="text-base font-bold text-[#18181b]">Connect your site</h3>
+        <p className="mt-1 text-sm text-[#71717a]">
           Tell us where your content lives, we&apos;ll detect your stack and show the
           exact steps, then you verify.
         </p>
       </div>
 
       {/* Step 1 — exact URL */}
-      <div className="space-y-3 border-t border-zinc-100 pt-5">
+      <div className="space-y-3 border-t border-[#ececec] pt-5">
         <StepHead
           n={1}
-          done={step1Done}
+          state={step1Done ? "done" : "active"}
           title="Where should your content appear?"
           desc="The exact page URL where your blog, articles, or knowledge hub live."
         />
@@ -189,10 +195,10 @@ export default function SiteConnectionWizard({
       </div>
 
       {/* Step 2 — detect + method */}
-      <div className={`space-y-3 border-t border-zinc-100 pt-5 ${step1Done ? "" : "opacity-50"}`}>
+      <div className={`space-y-3 border-t border-[#ececec] pt-5 ${step1Done ? "" : "opacity-50"}`}>
         <StepHead
           n={2}
-          done={false}
+          state={step1Done ? "active" : "pending"}
           title="Choose your setup method"
           desc="We check what your site is built with and recommend the best fit."
         />
@@ -309,10 +315,10 @@ export default function SiteConnectionWizard({
       </div>
 
       {/* Step 3 — verify */}
-      <div className={`space-y-3 border-t border-zinc-100 pt-5 ${step1Done ? "" : "opacity-50"}`}>
+      <div className={`space-y-3 border-t border-[#ececec] pt-5 ${step1Done ? "" : "opacity-50"}`}>
         <StepHead
           n={3}
-          done={step3Done}
+          state={step3Done ? "done" : step1Done ? "active" : "pending"}
           title="Verify the connection"
           desc="Once your change is deployed, we'll confirm your content renders on your domain."
         />

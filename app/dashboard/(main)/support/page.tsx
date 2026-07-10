@@ -47,7 +47,7 @@ export default async function SupportPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+        <h2 className="ledger-label">
           Your requests
         </h2>
         {requests.length === 0 ? (

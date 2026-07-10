@@ -123,7 +123,7 @@ export default async function AdminSupportPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+        <h2 className="ledger-label">
           Needs attention ({active.length})
         </h2>
         {active.length === 0 ? (
@@ -142,7 +142,7 @@ export default async function AdminSupportPage() {
 
       {resolved.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+          <h2 className="ledger-label">
             Resolved ({resolved.length})
           </h2>
           <div className="space-y-4">

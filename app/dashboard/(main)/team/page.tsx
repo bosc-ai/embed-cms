@@ -89,7 +89,7 @@ export default async function TeamPage() {
       {/* Pending invitations */}
       {canManage && invites.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+          <h2 className="ledger-label">
             Pending invitations
           </h2>
           <div className="card divide-y divide-[var(--border)]">
@@ -135,7 +135,7 @@ export default async function TeamPage() {
 
       {/* Members */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
+        <h2 className="ledger-label">
           Members
         </h2>
         <div className="card divide-y divide-[var(--border)]">

@@ -78,7 +78,7 @@ const TYPE_TONE: Record<string, string> = Object.fromEntries(
 );
 
 const TONE_BADGE: Record<string, string> = {
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
+  emerald: "bg-[#ecfdf3] text-[#167a45] ring-[#167a45]/10",
   sky: "bg-sky-50 text-sky-700 ring-sky-600/10",
   violet: "bg-violet-50 text-violet-700 ring-violet-600/10",
   amber: "bg-amber-50 text-amber-700 ring-amber-600/10",
@@ -86,7 +86,7 @@ const TONE_BADGE: Record<string, string> = {
 };
 
 const TONE_TILE: Record<string, string> = {
-  emerald: "bg-emerald-50 text-emerald-600",
+  emerald: "bg-[#ecfdf3] text-[#167a45]",
   sky: "bg-sky-50 text-sky-600",
   violet: "bg-violet-50 text-violet-600",
   amber: "bg-amber-50 text-amber-600",
@@ -653,7 +653,7 @@ export default function ContentStudioDashboard({
         "group relative flex w-full items-center rounded-lg text-sm font-medium outline-none transition-colors",
         collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2",
         active
-          ? "bg-emerald-50 text-emerald-700"
+          ? "bg-[#ecfdf3] text-[#167a45]"
           : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
       )}
     >
@@ -663,7 +663,7 @@ export default function ContentStudioDashboard({
         <span
           className={cx(
             "rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-            active ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-500 group-hover:bg-zinc-200",
+            active ? "bg-[#dcfce7] text-[#167a45]" : "bg-zinc-100 text-zinc-500 group-hover:bg-zinc-200",
           )}
         >
           {count}
@@ -728,17 +728,17 @@ export default function ContentStudioDashboard({
 
         {/* Promo card */}
         {!collapsed && (
-          <div className="mt-6 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
-            <div className="flex items-center gap-2 text-emerald-700">
+          <div className="mt-6 rounded-xl border border-[#d3ead9] bg-[#ecfdf3]/60 p-4">
+            <div className="flex items-center gap-2 text-[#167a45]">
               <Icon name="spark" className="h-4 w-4" strokeWidth={2} />
               <p className="text-[13px] font-bold">Write faster</p>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-emerald-800/80">
+            <p className="mt-1 text-xs leading-relaxed text-[#14532d]/80">
               Schedule posts ahead and they go live on their own, no cron needed.
             </p>
             <Link
               href={`/dashboard/sites/${site.id}/posts/new`}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#167a45] hover:text-[#14532d]"
             >
               Start a draft <Icon name="chevronRight" className="h-3.5 w-3.5" />
             </Link>
@@ -819,7 +819,7 @@ export default function ContentStudioDashboard({
       : !isPub
         ? { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Draft", title: "Draft — not published yet." }
         : site.verified
-          ? { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Live", title: "Live on your connected site." }
+          ? { bg: "bg-[#ecfdf3]", text: "text-[#167a45]", dot: "bg-brand", label: "Live", title: "Live on your connected site." }
           : { bg: "bg-sky-50", text: "text-sky-700", dot: "bg-sky-500", label: "Published", title: "Published in EmbedCMS. Connect your site in Settings to confirm it's showing on your website." };
     return (
       <span
@@ -858,7 +858,7 @@ export default function ContentStudioDashboard({
           <p className="mt-1 text-xs text-zinc-400">Try a different filter, or create your first post.</p>
           <Link
             href={`/dashboard/sites/${site.id}/posts/new`}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1c8a4e]"
           >
             <Icon name="plus" className="h-4 w-4" /> New post
           </Link>
@@ -887,7 +887,7 @@ export default function ContentStudioDashboard({
                         <div className="min-w-0">
                           <Link
                             href={`/dashboard/sites/${site.id}/posts/${post.id}`}
-                            className="block max-w-[280px] truncate text-[13.5px] font-semibold text-zinc-800 transition-colors hover:text-emerald-700"
+                            className="block max-w-[280px] truncate text-[13.5px] font-semibold text-zinc-800 transition-colors hover:text-[#167a45]"
                           >
                             {post.title || "Untitled"}
                           </Link>
@@ -1011,7 +1011,7 @@ export default function ContentStudioDashboard({
                     onClick={() => setPage(p)}
                     className={cx(
                       "flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors",
-                      p === pageClamped ? "bg-emerald-600 text-white" : "border border-zinc-200 text-zinc-600 hover:bg-zinc-50",
+                      p === pageClamped ? "bg-brand text-white" : "border border-zinc-200 text-zinc-600 hover:bg-zinc-50",
                     )}
                   >
                     {p}
@@ -1056,7 +1056,7 @@ export default function ContentStudioDashboard({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-          className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-emerald-500"
+          className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-brand"
         >
           <option value="all">All status</option>
           <option value="published">Published</option>
@@ -1065,7 +1065,7 @@ export default function ContentStudioDashboard({
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-emerald-500"
+          className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-brand"
         >
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
@@ -1080,7 +1080,7 @@ export default function ContentStudioDashboard({
   /* ------------------------------------------------------------------------ */
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F7F8FA] font-sans text-zinc-900">
+    <div className="flex h-screen w-full overflow-hidden bg-[#fafaf9] font-sans text-zinc-900">
       {/* Desktop sidebar */}
       <aside className="hidden shrink-0 lg:block">{sidebar}</aside>
 
@@ -1116,7 +1116,7 @@ export default function ContentStudioDashboard({
                 if (e.target.value && view !== "posts" && view !== "dashboard") setView("posts");
               }}
               placeholder="Search posts, categories, tags…"
-              className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-16 text-sm text-zinc-700 outline-none transition-colors placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
+              className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-16 text-sm text-zinc-700 outline-none transition-colors placeholder:text-zinc-400 focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15"
             />
             <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">
               ⌘K
@@ -1127,15 +1127,15 @@ export default function ContentStudioDashboard({
             <span
               className={cx(
                 "hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex",
-                site.verified ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
+                site.verified ? "bg-[#ecfdf3] text-[#167a45]" : "bg-amber-50 text-amber-700",
               )}
             >
-              <span className={cx("h-1.5 w-1.5 rounded-full", site.verified ? "bg-emerald-500" : "bg-amber-500")} />
+              <span className={cx("h-1.5 w-1.5 rounded-full", site.verified ? "bg-brand" : "bg-amber-500")} />
               {site.verified ? "Connected" : "Not verified"}
             </span>
             <Link
               href={`/dashboard/sites/${site.id}/posts/new`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1c8a4e]"
             >
               <Icon name="plus" className="h-4 w-4" />
               <span className="hidden sm:inline">New Post</span>
@@ -1185,7 +1185,7 @@ export default function ContentStudioDashboard({
                   <div className="space-y-6">
                     <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-900/[0.03]">
                       <div className="mb-3 flex items-center gap-2">
-                        <Icon name="spark" className="h-4 w-4 text-emerald-600" strokeWidth={2} />
+                        <Icon name="spark" className="h-4 w-4 text-[#167a45]" strokeWidth={2} />
                         <h2 className="text-sm font-bold text-zinc-800">Quick actions</h2>
                       </div>
                       <div className="space-y-1">
@@ -1197,7 +1197,7 @@ export default function ContentStudioDashboard({
                         ].map((qa) => {
                           const inner = (
                             <>
-                              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-emerald-50 group-hover:text-emerald-600">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-[#ecfdf3] group-hover:text-[#167a45]">
                                 <Icon name={qa.icon} className="h-[18px] w-[18px]" />
                               </span>
                               <span className="flex-1 text-left text-sm font-medium text-zinc-700">{qa.label}</span>
@@ -1220,7 +1220,7 @@ export default function ContentStudioDashboard({
                     <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-900/[0.03]">
                       <div className="mb-3 flex items-center justify-between">
                         <h2 className="text-sm font-bold text-zinc-800">Recent activity</h2>
-                        <button onClick={() => { setTypeFilter("all"); setStatusFilter("all"); go("posts"); }} className="text-xs font-semibold text-emerald-600 hover:text-emerald-800">
+                        <button onClick={() => { setTypeFilter("all"); setStatusFilter("all"); go("posts"); }} className="text-xs font-semibold text-[#167a45] hover:text-[#14532d]">
                           View all
                         </button>
                       </div>
@@ -1232,14 +1232,14 @@ export default function ContentStudioDashboard({
                             const isPub = p.status === "published";
                             return (
                               <li key={p.id} className="flex items-start gap-3">
-                                <span className={cx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", isPub ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")}>
+                                <span className={cx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", isPub ? "bg-[#ecfdf3] text-[#167a45]" : "bg-amber-50 text-amber-600")}>
                                   <Icon name={isPub ? "check" : "edit"} className="h-3.5 w-3.5" />
                                 </span>
                                 <div className="min-w-0">
                                   <p className="text-xs text-zinc-500">
                                     {isPub ? "Published" : "Draft updated"}
                                   </p>
-                                  <Link href={`/dashboard/sites/${site.id}/posts/${p.id}`} className="block truncate text-[13px] font-semibold text-zinc-800 hover:text-emerald-700">
+                                  <Link href={`/dashboard/sites/${site.id}/posts/${p.id}`} className="block truncate text-[13px] font-semibold text-zinc-800 hover:text-[#167a45]">
                                     {p.title || "Untitled"}
                                   </Link>
                                   <p className="mt-0.5 text-[11px] text-zinc-400">{timeAgo(p.updatedAt)}</p>
@@ -1270,7 +1270,7 @@ export default function ContentStudioDashboard({
                   </div>
                   <Link
                     href={`/dashboard/sites/${site.id}/posts/new`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1c8a4e]"
                   >
                     <Icon name="plus" className="h-4 w-4" /> New post
                   </Link>
@@ -1294,7 +1294,7 @@ export default function ContentStudioDashboard({
                       <button
                         key={t.id}
                         onClick={() => goType(t.id)}
-                        className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 text-left shadow-sm shadow-zinc-900/[0.03] transition-all hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md"
+                        className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 text-left shadow-sm shadow-zinc-900/[0.03] transition-all hover:-translate-y-0.5 hover:border-[#c8e6d1] hover:shadow-md"
                       >
                         <span className={cx("flex h-12 w-12 items-center justify-center rounded-xl", TONE_TILE[t.tone])}>
                           <Icon name={t.icon} className="h-5 w-5" />
@@ -1303,7 +1303,7 @@ export default function ContentStudioDashboard({
                           <p className="text-sm font-bold text-zinc-800">{t.label}</p>
                           <p className="text-xs text-zinc-400">{count} {count === 1 ? "post" : "posts"}</p>
                         </div>
-                        <Icon name="chevronRight" className="h-4 w-4 text-zinc-300 transition-colors group-hover:text-emerald-500" />
+                        <Icon name="chevronRight" className="h-4 w-4 text-zinc-300 transition-colors group-hover:text-brand" />
                       </button>
                     );
                   })}
@@ -1324,7 +1324,7 @@ export default function ContentStudioDashboard({
                     title="No tags yet"
                     body="Add comma-separated tags in the post editor and they'll show up here with counts."
                     action={
-                      <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">
+                      <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1c8a4e]">
                         <Icon name="plus" className="h-4 w-4" /> New post
                       </Link>
                     }
@@ -1340,11 +1340,11 @@ export default function ContentStudioDashboard({
                           setStatusFilter("all");
                           setView("posts");
                         }}
-                        className="group inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-600 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                        className="group inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-600 shadow-sm transition-colors hover:border-[#c8e6d1] hover:bg-[#ecfdf3] hover:text-[#167a45]"
                       >
-                        <Icon name="tags" className="h-4 w-4 text-zinc-400 group-hover:text-emerald-500" />
+                        <Icon name="tags" className="h-4 w-4 text-zinc-400 group-hover:text-brand" />
                         {tag}
-                        <span className="rounded-full bg-zinc-100 px-1.5 text-[11px] font-semibold text-zinc-500 group-hover:bg-emerald-100 group-hover:text-emerald-700">{count}</span>
+                        <span className="rounded-full bg-zinc-100 px-1.5 text-[11px] font-semibold text-zinc-500 group-hover:bg-[#dcfce7] group-hover:text-[#167a45]">{count}</span>
                       </button>
                     ))}
                   </div>
@@ -1364,7 +1364,7 @@ export default function ContentStudioDashboard({
                   title="Upload happens in the editor"
                   body="Open a post and use the image button or the cover-image drop zone. Files are hosted for you and inserted as Markdown."
                   action={
-                    <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">
+                    <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1c8a4e]">
                       <Icon name="edit" className="h-4 w-4" /> Open editor
                     </Link>
                   }
@@ -1384,7 +1384,7 @@ export default function ContentStudioDashboard({
                   title="No templates yet"
                   body="Save any post as a starting point to reuse its structure. For now, duplicate an existing post from the editor."
                   action={
-                    <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">
+                    <Link href={`/dashboard/sites/${site.id}/posts/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1c8a4e]">
                       <Icon name="plus" className="h-4 w-4" /> Start from blank
                     </Link>
                   }

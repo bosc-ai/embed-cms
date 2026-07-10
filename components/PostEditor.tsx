@@ -243,6 +243,15 @@ function timeAgo(iso: string | null): string {
   return `${d} day${d === 1 ? "" : "s"} ago`;
 }
 
+// Rough English syllable estimate — good enough for a reading-ease heuristic.
+function countSyllables(word: string): number {
+  const w = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!w) return 0;
+  if (w.length <= 3) return 1;
+  const groups = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").match(/[aeiouy]+/g);
+  return Math.max(1, groups ? groups.length : 1);
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Component                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -382,6 +391,33 @@ export default function PostEditor({
     const tone = score >= 5 ? "emerald" : score >= 3 ? "amber" : "red";
     return { checks, score, total: checks.length, rating, tone };
   }, [title, metaDescription, excerpt, cover, words, tags, keywords]);
+
+  /* ---- Readability (Flesch reading ease, computed from prose) ---- */
+  const readability = useMemo(() => {
+    // Strip markdown so we measure prose, not syntax.
+    const text = content
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/`[^`]*`/g, " ")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[#>*_~|]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!text) return null;
+    const wordList = text.split(/\s+/).filter(Boolean);
+    const nWords = wordList.length;
+    if (nWords < 20) return null; // too little text to be meaningful
+    const sentences = Math.max(1, (text.match(/[.!?]+(?=\s|$)/g) || []).length);
+    const syllables = wordList.reduce((sum, w) => sum + countSyllables(w), 0);
+    const wps = nWords / sentences;
+    const flesch = Math.max(0, Math.min(100, 206.835 - 1.015 * wps - 84.6 * (syllables / nWords)));
+    const band =
+      flesch >= 70
+        ? { label: "Easy to read", tone: "emerald" as const }
+        : flesch >= 50
+          ? { label: "Fairly readable", tone: "amber" as const }
+          : { label: "Dense — consider shorter sentences", tone: "red" as const };
+    return { flesch: Math.round(flesch), wps: Math.round(wps * 10) / 10, ...band };
+  }, [content]);
 
   /* ---- Effects ---- */
   useEffect(() => {
@@ -606,7 +642,7 @@ export default function PostEditor({
     "flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
   const fieldLabel = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-zinc-400";
   const fieldInput =
-    "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15";
+    "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-brand focus:ring-2 focus:ring-brand/15";
 
   /* ------------------------------------------------------------------------ */
   /*  Right panel (Post / SEO)                                                 */
@@ -669,7 +705,7 @@ export default function PostEditor({
               <button
                 type="button"
                 onClick={() => coverInputRef.current?.click()}
-                className="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/60 px-4 py-6 text-center transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
+                className="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/60 px-4 py-6 text-center transition-colors hover:border-[#9ad3af] hover:bg-[#ecfdf3]/50"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-400 shadow-sm">
                   <Icon name="upload" className="h-[18px] w-[18px]" />
@@ -714,7 +750,7 @@ export default function PostEditor({
                   .map((t) => t.trim())
                   .filter(Boolean)
                   .map((t, i) => (
-                    <span key={`${t}-${i}`} className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <span key={`${t}-${i}`} className="inline-flex items-center rounded-md bg-[#ecfdf3] px-2 py-0.5 text-[11px] font-semibold text-[#167a45]">
                       {t}
                     </span>
                   ))}
@@ -754,7 +790,7 @@ export default function PostEditor({
               className={fieldInput}
             />
             {isFutureDate && (
-              <p className="mt-1.5 text-[11px] text-emerald-600">
+              <p className="mt-1.5 text-[11px] text-[#167a45]">
                 Future date — clicking Publish will schedule it to go live automatically on this day.
               </p>
             )}
@@ -793,7 +829,7 @@ export default function PostEditor({
               <span
                 className={cx(
                   "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                  seo.tone === "emerald" ? "bg-emerald-50 text-emerald-700" : seo.tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600",
+                  seo.tone === "emerald" ? "bg-[#ecfdf3] text-[#167a45]" : seo.tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600",
                 )}
               >
                 {seo.rating}
@@ -803,7 +839,7 @@ export default function PostEditor({
               <div
                 className={cx(
                   "h-full rounded-full transition-all duration-300",
-                  seo.tone === "emerald" ? "bg-emerald-500" : seo.tone === "amber" ? "bg-amber-500" : "bg-red-500",
+                  seo.tone === "emerald" ? "bg-brand" : seo.tone === "amber" ? "bg-amber-500" : "bg-red-500",
                 )}
                 style={{ width: `${(seo.score / seo.total) * 100}%` }}
               />
@@ -814,7 +850,7 @@ export default function PostEditor({
                   <span
                     className={cx(
                       "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
-                      c.ok ? "bg-emerald-100 text-emerald-600" : "bg-zinc-100 text-zinc-300",
+                      c.ok ? "bg-[#dcfce7] text-[#167a45]" : "bg-zinc-100 text-zinc-300",
                     )}
                   >
                     <Icon name="check" className="h-3 w-3" strokeWidth={2.5} />
@@ -823,6 +859,43 @@ export default function PostEditor({
                 </li>
               ))}
             </ul>
+          </div>
+
+          {/* Readability */}
+          <div className="rounded-xl border border-zinc-200 bg-white p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Icon name="eye" className="h-4 w-4 text-zinc-400" />
+                <h4 className="text-sm font-bold text-zinc-800">Readability</h4>
+              </div>
+              {readability && (
+                <span
+                  className={cx(
+                    "num rounded-full px-2 py-0.5 text-[11px] font-bold",
+                    readability.tone === "emerald"
+                      ? "bg-[#ecfdf3] text-[#167a45]"
+                      : readability.tone === "amber"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-red-50 text-red-600",
+                  )}
+                >
+                  {readability.flesch}
+                </span>
+              )}
+            </div>
+            {readability ? (
+              <>
+                <p className="mt-2 text-xs font-semibold text-zinc-700">{readability.label}</p>
+                <p className="mt-1 text-[11px] text-zinc-400">
+                  <span className="num">{readability.wps}</span> words per sentence · Flesch reading ease{" "}
+                  <span className="num">{readability.flesch}</span>/100
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-[11px] text-zinc-400">
+                Write at least 20 words to see a readability estimate.
+              </p>
+            )}
           </div>
 
           {/* Meta title */}
@@ -892,7 +965,7 @@ export default function PostEditor({
                   href={hostedPostUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700"
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#167a45] hover:text-[#0e5c33]"
                 >
                   View the published page ↗
                 </a>
@@ -951,14 +1024,14 @@ export default function PostEditor({
                     value={faq.q}
                     onChange={(e) => updateFaq(i, "q", e.target.value)}
                     placeholder={`Question ${i + 1}`}
-                    className="mb-1.5 w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+                    className="mb-1.5 w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs font-semibold outline-none focus:border-brand"
                   />
                   <textarea
                     value={faq.a}
                     onChange={(e) => updateFaq(i, "a", e.target.value)}
                     placeholder="Answer…"
                     rows={2}
-                    className="w-full resize-none rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    className="w-full resize-none rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-brand"
                   />
                 </div>
               ))}
@@ -966,7 +1039,7 @@ export default function PostEditor({
             <button
               type="button"
               onClick={addFaq}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700"
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-[#9ad3af] hover:bg-[#ecfdf3]/50 hover:text-[#0e5c33]"
             >
               <Icon name="plus" className="h-3.5 w-3.5" /> Add question
             </button>
@@ -981,7 +1054,7 @@ export default function PostEditor({
   /* ------------------------------------------------------------------------ */
 
   return (
-    <div className="flex h-screen flex-col bg-[#F7F8FA] font-sans text-zinc-900">
+    <div className="flex h-screen flex-col bg-[#fafaf9] font-sans text-zinc-900">
       {/* ---- Publish progress toast ---- */}
       {(pending || ((state.ok || state.error) && !toastDismissed)) && (
         <div
@@ -1015,8 +1088,8 @@ export default function PostEditor({
               </button>
             </div>
           ) : (
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 shadow-xl">
-              <CheckCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-emerald-500" />
+            <div className="flex items-start gap-3 rounded-xl border border-[#c8e6d1] bg-white px-4 py-3 shadow-xl">
+              <CheckCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-brand" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-zinc-900">{state.message}</p>
                 {isPublished && hostedPostUrl && (
@@ -1056,7 +1129,7 @@ export default function PostEditor({
         <span className="hidden h-5 w-px bg-zinc-200 sm:block" />
 
         <span className="hidden items-center gap-1.5 text-xs font-medium text-zinc-400 sm:flex">
-          <span className={cx("h-1.5 w-1.5 rounded-full", isDirty ? "bg-amber-400" : "bg-emerald-500")} />
+          <span className={cx("h-1.5 w-1.5 rounded-full", isDirty ? "bg-amber-400" : "bg-brand")} />
           {saveLabel}
         </span>
 
@@ -1079,7 +1152,7 @@ export default function PostEditor({
               target="_blank"
               rel="noopener noreferrer"
               title="Open the live published page"
-              className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+              className="rounded-lg px-3 py-2 text-xs font-semibold text-[#167a45] transition-colors hover:bg-[#ecfdf3]"
             >
               View live ↗
             </a>
@@ -1102,7 +1175,7 @@ export default function PostEditor({
             name="intent"
             value="publish"
             disabled={pending}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1c8a4e] disabled:opacity-60"
           >
             {!pending && <Icon name="cloud" className="h-4 w-4" />}
             {primaryLabel}
@@ -1149,7 +1222,7 @@ export default function PostEditor({
                   value={headingSearch}
                   onChange={(e) => setHeadingSearch(e.target.value)}
                   placeholder="Search headings…"
-                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-2 text-xs outline-none transition-colors focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-2 text-xs outline-none transition-colors focus:border-brand focus:bg-white"
                 />
               </div>
             </div>
@@ -1177,7 +1250,7 @@ export default function PostEditor({
               <button
                 type="button"
                 onClick={() => insert("\n## New heading\n")}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700"
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-2 text-xs font-semibold text-zinc-500 transition-colors hover:border-[#9ad3af] hover:bg-[#ecfdf3]/50 hover:text-[#0e5c33]"
               >
                 <Icon name="plus" className="h-3.5 w-3.5" /> Add heading
               </button>
@@ -1234,7 +1307,7 @@ export default function PostEditor({
                         setHeadingLevel(Number(e.target.value));
                         e.target.selectedIndex = 0;
                       }}
-                      className="mr-1 h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs font-semibold text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-emerald-500"
+                      className="mr-1 h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs font-semibold text-zinc-600 outline-none transition-colors hover:bg-zinc-50 focus:border-brand"
                       title="Text style"
                       defaultValue=""
                     >
@@ -1344,7 +1417,7 @@ export default function PostEditor({
                 onClick={() => setFocusMode((v) => !v)}
                 className={cx(
                   "flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold transition-colors",
-                  focusMode ? "bg-emerald-50 text-emerald-700" : "hover:bg-zinc-100 hover:text-zinc-700",
+                  focusMode ? "bg-[#ecfdf3] text-[#167a45]" : "hover:bg-zinc-100 hover:text-zinc-700",
                 )}
                 title="Focus mode"
               >
@@ -1357,7 +1430,7 @@ export default function PostEditor({
 
         {/* Settings (right) */}
         {!focusMode && (
-          <aside className="w-full shrink-0 border-t border-zinc-200 bg-[#FCFCFD] p-4 sm:p-5 lg:w-[340px] lg:border-l lg:border-t-0 lg:overflow-y-auto">
+          <aside className="w-full shrink-0 border-t border-zinc-200 bg-[#fdfdfc] p-4 sm:p-5 lg:w-[340px] lg:border-l lg:border-t-0 lg:overflow-y-auto">
             {settingsPanel}
           </aside>
         )}
