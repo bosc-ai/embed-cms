@@ -21,6 +21,7 @@ import {
 import { isAssignableRole, type AssignableRole } from "./roles";
 import { isBillingCycle, isPlanTier } from "./plans";
 import { blogPathFromUrl } from "./paths";
+import { detectStack } from "./detect";
 import { generatePublicKey, slugify } from "./keys";
 import { parseFaqs } from "./content";
 import type { FormState } from "./types";
@@ -728,6 +729,49 @@ export async function setSiteBlogUrl(siteId: string, urlRaw: string) {
   });
   revalidatePath(`/dashboard/sites/${siteId}`);
   return { ok: true };
+}
+
+/**
+ * Fetch the customer's site and guess what it's built with, so the wizard can
+ * recommend the integration method that fits their stack.
+ */
+export async function detectSiteStackAction(siteId: string, urlString: string) {
+  const account = await requireAccount();
+  if (!accountCan(account, "manage_integration"))
+    return { ok: false as const, error: "You don't have permission." };
+  const site = await prisma.site.findFirst({
+    where: { id: siteId, userId: account.ownerId },
+    select: { id: true },
+  });
+  if (!site) return { ok: false as const, error: "Site not found." };
+
+  let target = urlString.trim();
+  if (!target) return { ok: false as const, error: "No URL to check." };
+  if (!/^https?:\/\//i.test(target)) target = "https://" + target;
+
+  try {
+    const res = await fetch(target, {
+      headers: { "User-Agent": "EmbedCMS-Detector/1.0" },
+      signal: AbortSignal.timeout(8000),
+      redirect: "follow",
+    });
+    const html = res.ok ? (await res.text()).slice(0, 200_000) : "";
+    const headersLower: Record<string, string> = {};
+    res.headers.forEach((v, k) => {
+      headersLower[k.toLowerCase()] = v.toLowerCase();
+    });
+    const det = detectStack(headersLower, html);
+    return { ok: true as const, ...det };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false as const,
+      error:
+        msg.includes("timeout") || msg.includes("abort")
+          ? "Timed out reaching the site. Make sure the URL is public."
+          : `Couldn't reach the site — ${msg}`,
+    };
+  }
 }
 
 export async function verifySiteConnectionAction(siteId: string, urlString: string) {

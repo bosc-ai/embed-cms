@@ -4,10 +4,24 @@ import { useState, useTransition } from "react";
 import {
   CheckCircleIcon,
   MagnifyingGlassIcon,
+  SparkleIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { setSiteBlogUrl, verifySiteConnectionAction } from "@/lib/actions";
+import {
+  setSiteBlogUrl,
+  verifySiteConnectionAction,
+  detectSiteStackAction,
+} from "@/lib/actions";
 import { blogPathFromUrl } from "@/lib/paths";
+import {
+  buildMethods,
+  METHOD_ORDER,
+  STACK_LABEL,
+  type MethodKey,
+  type SiteStack,
+} from "@/lib/methods";
 import CopyButton from "@/components/CopyButton";
+
+type Detection = { stack: SiteStack; recommended: MethodKey; signals: string[] };
 
 function originOf(u: string): string {
   try {
@@ -63,6 +77,11 @@ export default function SiteConnectionWizard({
   const [isSaving, startSave] = useTransition();
   const [saveError, setSaveError] = useState("");
 
+  const [detected, setDetected] = useState<Detection | null>(null);
+  const [isDetecting, startDetect] = useTransition();
+  const [detectError, setDetectError] = useState("");
+  const [method, setMethod] = useState<MethodKey>("proxy");
+
   const [isVerifying, startVerify] = useTransition();
   const [verifyResult, setVerifyResult] = useState<{ ok: boolean; msg: string } | null>(
     verified ? { ok: true, msg: "Connected." } : null
@@ -71,31 +90,21 @@ export default function SiteConnectionWizard({
   const step1Done = Boolean(savedUrl);
   const step3Done = verifyResult?.ok ?? false;
   const basePath = blogPathFromUrl(savedUrl);
-  const proxyBase = `${baseUrl}/sites/${publicKey}/blog`;
+  const methods = buildMethods({ baseUrl, publicKey, basePath });
   const dirty = url.trim().replace(/\/+$/, "") !== savedUrl;
 
-  const proxySnippet = `// next.config.js
-async rewrites() {
-  return [
-    { source: "${basePath}", destination: "${proxyBase}" },
-    { source: "${basePath}/:path*", destination: "${proxyBase}/:path*" },
-  ];
-}`;
-
-  const nextjsSnippet = `// app${basePath}/[slug]/page.tsx
-import { notFound } from "next/navigation";
-import { CMSBlogPost } from "@/components/CMSBlog";
-
-export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const res = await fetch(
-    "${baseUrl}/api/v1/posts/" + slug + "?site=${publicKey}",
-    { next: { revalidate: 60 } }
-  );
-  if (!res.ok) notFound();
-  const { site, post } = await res.json();
-  return <CMSBlogPost site={site} post={post} basePath="${basePath}" />;
-}`;
+  function detect(forUrl: string) {
+    setDetectError("");
+    startDetect(async () => {
+      const res = await detectSiteStackAction(siteId, originOf(forUrl));
+      if (res.ok) {
+        setDetected({ stack: res.stack, recommended: res.recommended, signals: res.signals });
+        setMethod(res.recommended);
+      } else {
+        setDetectError(res.error ?? "Could not detect your stack.");
+      }
+    });
+  }
 
   function save() {
     setSaveError("");
@@ -104,7 +113,8 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
       const res = await setSiteBlogUrl(siteId, next);
       if (res?.ok) {
         setSavedUrl(next);
-        setVerifyResult(null); // path changed — re-verify
+        setVerifyResult(null);
+        detect(next); // auto-detect the stack for the just-saved URL
       } else {
         setSaveError(res?.error ?? "Could not save.");
       }
@@ -123,12 +133,15 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
     });
   }
 
+  const active = methods[method];
+
   return (
     <section className="card card-pad space-y-6">
       <div>
         <h3 className="text-base font-bold text-zinc-900">Connect your site</h3>
         <p className="mt-1 text-sm text-zinc-500">
-          Three steps: tell us where your content lives, add the snippet, then verify.
+          Tell us where your content lives, we&apos;ll detect your stack and show the
+          exact steps, then you verify.
         </p>
       </div>
 
@@ -175,43 +188,123 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
         )}
       </div>
 
-      {/* Step 2 — method */}
+      {/* Step 2 — detect + method */}
       <div className={`space-y-3 border-t border-zinc-100 pt-5 ${step1Done ? "" : "opacity-50"}`}>
         <StepHead
           n={2}
           done={false}
-          title="Add this to your site"
-          desc={`Reverse proxy is simplest — posts render at ${basePath}/{slug} with no page code.`}
+          title="Choose your setup method"
+          desc="We check what your site is built with and recommend the best fit."
         />
-        {step1Done ? (
-          <div className="space-y-3 pl-10">
-            <div className="relative">
-              <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 pr-20 text-[11px] font-mono leading-relaxed text-zinc-200">
-                <code>{proxySnippet}</code>
-              </pre>
-              <div className="absolute right-2 top-2">
-                <CopyButton text={proxySnippet} label="Copy" className="btn btn-secondary btn-sm" />
-              </div>
-            </div>
-            <details className="group">
-              <summary className="cursor-pointer select-none text-xs font-medium text-zinc-500 hover:text-brand">
-                Prefer to render it yourself? Next.js SSR route
-              </summary>
-              <div className="relative mt-2">
-                <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 pr-20 text-[11px] font-mono leading-relaxed text-zinc-200">
-                  <code>{nextjsSnippet}</code>
-                </pre>
-                <div className="absolute right-2 top-2">
-                  <CopyButton text={nextjsSnippet} label="Copy" className="btn btn-secondary btn-sm" />
-                </div>
-              </div>
-            </details>
-            <p className="text-xs text-zinc-400">
-              Deploy the change, then move to step 3.
-            </p>
-          </div>
+
+        {!step1Done ? (
+          <p className="pl-10 text-xs text-zinc-400">Complete step 1 first.</p>
         ) : (
-          <p className="pl-10 text-xs text-zinc-400">Complete step 1 to see your snippet.</p>
+          <div className="space-y-4 pl-10">
+            {/* Detection banner */}
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-zinc-50 p-3 text-xs">
+              {isDetecting ? (
+                <span className="flex items-center gap-2 text-zinc-500">
+                  <span className="spinner" /> Detecting what your site is built with…
+                </span>
+              ) : detected ? (
+                <>
+                  <SparkleIcon size={15} weight="fill" className="text-brand" />
+                  <span className="text-zinc-700">
+                    Detected <strong>{STACK_LABEL[detected.stack]}</strong>
+                    {detected.signals.length > 0 && (
+                      <span className="text-zinc-400"> · {detected.signals.join(" · ")}</span>
+                    )}
+                    . Recommended: <strong>{methods[detected.recommended].name}</strong>.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => detect(savedUrl)}
+                    className="ml-auto text-brand hover:underline"
+                  >
+                    Re-detect
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-zinc-500">
+                    {detectError || "Pick a method below, or detect your stack automatically."}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => detect(savedUrl)}
+                    className="ml-auto flex items-center gap-1 text-brand hover:underline"
+                  >
+                    <MagnifyingGlassIcon size={13} /> Detect my stack
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Method tabs */}
+            <div className="flex flex-wrap gap-1.5">
+              {METHOD_ORDER.map((key) => {
+                const m = methods[key];
+                const isRec = detected?.recommended === key;
+                const activeTab = method === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setMethod(key)}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      activeTab
+                        ? "border-brand bg-brand text-white"
+                        : "border-[var(--border)] bg-white text-zinc-600 hover:border-brand/40"
+                    }`}
+                  >
+                    {m.name}
+                    {isRec && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                          activeTab ? "bg-white/20 text-white" : "bg-brand/10 text-brand"
+                        }`}
+                      >
+                        Best fit
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected method steps */}
+            <div className="rounded-xl border border-[var(--border)] p-4">
+              <p className="text-xs text-zinc-500">{active.bestFor}</p>
+              <ol className="mt-3 space-y-4">
+                {active.steps.map((s, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-zinc-100 text-[11px] font-bold text-zinc-500">
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="text-sm text-zinc-700">{s.title}</p>
+                      {s.code && (
+                        <div className="relative">
+                          <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 pr-16 text-[11px] font-mono leading-relaxed text-zinc-200">
+                            <code>{s.code}</code>
+                          </pre>
+                          <div className="absolute right-2 top-2">
+                            <CopyButton
+                              text={s.code}
+                              label="Copy"
+                              className="btn btn-secondary btn-sm"
+                            />
+                          </div>
+                        </div>
+                      )}
+                      {s.note && <p className="text-[11px] text-zinc-400">{s.note}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         )}
       </div>
 
@@ -221,7 +314,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
           n={3}
           done={step3Done}
           title="Verify the connection"
-          desc="Once deployed, we'll check that your content renders on your domain."
+          desc="Once your change is deployed, we'll confirm your content renders on your domain."
         />
         <div className="pl-10">
           <button
