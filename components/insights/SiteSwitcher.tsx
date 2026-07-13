@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 type Site = { id: string; name: string };
 
-// Lets a user with several connected domains jump between their Insights. Native
-// button + menu with outside-click and Escape to close; the menu escapes the
-// header's stacking context via a high z-index, positioned relative to the
-// trigger (the page container isn't overflow-clipped).
+// Lets a user with several connected domains jump between their Insights.
+// Navigation runs through a transition so the chosen site shows an immediate
+// spinner instead of a dead click.
 export default function SiteSwitcher({
   sites,
   currentId,
@@ -18,8 +17,20 @@ export default function SiteSwitcher({
   currentId: string;
   currentName: string;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+
+  // Reset once we land on the new site. Adjusting state during render (rather
+  // than in an effect) is React's recommended way to reset on a prop change.
+  const [lastSite, setLastSite] = useState(currentId);
+  if (currentId !== lastSite) {
+    setLastSite(currentId);
+    setPendingId(null);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -39,6 +50,15 @@ export default function SiteSwitcher({
 
   const single = sites.length <= 1;
 
+  function goto(id: string) {
+    if (id === currentId) {
+      setOpen(false);
+      return;
+    }
+    setPendingId(id);
+    startTransition(() => router.push(`/dashboard/sites/${id}/insights`, { scroll: false }));
+  }
+
   return (
     <div ref={ref} className="relative">
       <button
@@ -47,7 +67,7 @@ export default function SiteSwitcher({
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={single}
-        className="group flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-left transition-colors hover:bg-[#fafafa] disabled:cursor-default disabled:hover:bg-white"
+        className="group flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-left outline-none transition-colors hover:bg-[#fafafa] disabled:cursor-default disabled:hover:bg-white"
       >
         <span
           className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] font-bold text-white"
@@ -59,7 +79,9 @@ export default function SiteSwitcher({
         <span className="max-w-[11rem] truncate text-sm font-semibold text-foreground">
           {currentName}
         </span>
-        {!single && (
+        {isPending ? (
+          <span className="spinner" aria-hidden />
+        ) : !single ? (
           <svg
             width="14"
             height="14"
@@ -72,7 +94,7 @@ export default function SiteSwitcher({
           >
             <polyline points="6 9 12 15 18 9" />
           </svg>
-        )}
+        ) : null}
       </button>
 
       {open && (
@@ -83,14 +105,18 @@ export default function SiteSwitcher({
           <p className="ledger-label px-2.5 pb-1 pt-2">Your sites</p>
           {sites.map((s) => {
             const active = s.id === currentId;
+            const loading = isPending && pendingId === s.id;
             return (
-              <Link
+              <button
                 key={s.id}
-                href={`/dashboard/sites/${s.id}/insights`}
+                type="button"
                 role="menuitem"
-                onClick={() => setOpen(false)}
-                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                  active ? "bg-[var(--brand-tint)] font-semibold text-[var(--brand-ink)]" : "text-foreground hover:bg-[#f4f4f5]"
+                onClick={() => goto(s.id)}
+                onMouseEnter={() => router.prefetch(`/dashboard/sites/${s.id}/insights`)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors ${
+                  active
+                    ? "bg-[var(--brand-tint)] font-semibold text-[var(--brand-ink)]"
+                    : "text-foreground hover:bg-[#f4f4f5]"
                 }`}
               >
                 <span
@@ -103,7 +129,9 @@ export default function SiteSwitcher({
                   {s.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="truncate">{s.name}</span>
-                {active && (
+                {loading ? (
+                  <span className="spinner ml-auto" aria-hidden />
+                ) : active ? (
                   <svg
                     width="15"
                     height="15"
@@ -116,8 +144,8 @@ export default function SiteSwitcher({
                   >
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                )}
-              </Link>
+                ) : null}
+              </button>
             );
           })}
         </div>

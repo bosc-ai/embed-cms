@@ -4,7 +4,7 @@ import { requireCapability, accountCan } from "@/lib/account";
 import { prisma } from "@/lib/db";
 import { getOwnedSite, listConnections } from "@/lib/integrations/store";
 import { PROVIDERS } from "@/lib/integrations/providers";
-import { RANGES, isRange, type RangeDays } from "@/lib/integrations/metrics";
+import { isRange, type RangeDays } from "@/lib/integrations/metrics";
 import { syncSiteAction } from "@/lib/integrations/actions";
 import {
   Overview,
@@ -14,6 +14,8 @@ import {
 } from "@/components/insights/InsightsData";
 import BlogPerformance from "@/components/insights/BlogPerformance";
 import SiteSwitcher from "@/components/insights/SiteSwitcher";
+import InsightsNav from "@/components/insights/InsightsNav";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -45,27 +47,6 @@ function BackLink({ siteId, name }: { siteId: string; name: string }) {
       </svg>
       {name}
     </Link>
-  );
-}
-
-function RangeControl({ siteId, view, range }: { siteId: string; view: string; range: RangeDays }) {
-  return (
-    <div className="flex items-center rounded-lg border border-border bg-white p-0.5">
-      {RANGES.map((r) => {
-        const active = r === range;
-        return (
-          <Link
-            key={r}
-            href={`/dashboard/sites/${siteId}/insights?view=${view}&range=${r}`}
-            className={`num rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-              active ? "bg-[var(--brand-tint)] text-[var(--brand-ink)]" : "text-muted hover:text-foreground"
-            }`}
-          >
-            {r}d
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 
@@ -138,7 +119,6 @@ export default async function InsightsPage({
     : anyConfigured
       ? "overview"
       : "connections";
-  const analyticsTab = view === "overview" || view === "traffic" || view === "search";
 
   return (
     <div className="min-h-screen bg-background">
@@ -150,15 +130,14 @@ export default async function InsightsPage({
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Insights</h1>
             <SiteSwitcher sites={sites} currentId={siteId} currentName={site.name} />
           </div>
-          <div className="flex items-center gap-2">
-            {analyticsTab && <RangeControl siteId={siteId} view={view} range={range} />}
-            {canManage && (
-              <form action={syncSiteAction}>
-                <input type="hidden" name="siteId" value={siteId} />
-                <button type="submit" className="btn btn-secondary btn-sm">Sync now</button>
-              </form>
-            )}
-          </div>
+          {canManage && (
+            <form action={syncSiteAction}>
+              <input type="hidden" name="siteId" value={siteId} />
+              <SubmitButton pendingText="Syncing…" className="btn btn-secondary btn-sm">
+                Sync now
+              </SubmitButton>
+            </form>
+          )}
         </div>
         <p className="num mt-1 text-xs text-muted">
           {lastSynced ? `Last synced ${fmtSynced(lastSynced)}` : "Not synced yet"}
@@ -179,26 +158,7 @@ export default async function InsightsPage({
           </div>
         )}
 
-        <nav className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
-          {tabs.map((t) => {
-            const active = t.id === view;
-            return (
-              <Link
-                key={t.id}
-                href={`/dashboard/sites/${siteId}/insights?view=${t.id}&range=${range}`}
-                className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
-                  active
-                    ? "border-[var(--brand)] text-foreground"
-                    : "border-transparent text-muted hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="mt-6">
+        <InsightsNav siteId={siteId} tabs={tabs} view={view} range={range}>
           {view === "overview" && (
             <Overview siteId={siteId} range={range} gaConfigured={gaConfigured} gscConfigured={gscConfigured} />
           )}
@@ -206,7 +166,7 @@ export default async function InsightsPage({
           {view === "search" && <SearchView siteId={siteId} range={range} />}
           {view === "blog" && <BlogPerformance siteId={siteId} site={site} />}
           {view === "connections" && <ConnectionsView siteId={siteId} canManage={canManage} />}
-        </div>
+        </InsightsNav>
       </div>
     </div>
   );
