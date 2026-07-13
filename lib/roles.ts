@@ -20,6 +20,8 @@ export type Capability =
   | "edit_sites" // rename / recolor / general site settings
   | "delete_sites" // remove a site and all its posts
   | "manage_integration" // embed snippet, API keys, verify, webhooks
+  | "view_insights" // see the Insights (analytics) dashboards
+  | "manage_analytics" // connect / disconnect analytics + ad data sources
   | "view_team" // see the members list
   | "manage_team" // invite / remove / change roles / suspend members
   | "delete_workspace"
@@ -32,6 +34,8 @@ const MATRIX: Record<Role, Capability[]> = {
     "edit_sites",
     "delete_sites",
     "manage_integration",
+    "view_insights",
+    "manage_analytics",
     "view_team",
     "manage_team",
     "delete_workspace",
@@ -43,6 +47,8 @@ const MATRIX: Record<Role, Capability[]> = {
     "edit_sites",
     "delete_sites",
     "manage_integration",
+    "view_insights",
+    "manage_analytics",
     "view_team",
     "manage_team",
   ],
@@ -51,8 +57,16 @@ const MATRIX: Record<Role, Capability[]> = {
     "create_sites",
     "edit_sites",
     "manage_integration",
+    "view_insights",
+    "manage_analytics",
   ],
-  developer: ["manage_posts", "manage_integration", "view_team"],
+  developer: [
+    "manage_posts",
+    "manage_integration",
+    "view_insights",
+    "manage_analytics",
+    "view_team",
+  ],
 };
 
 export function can(role: Role, capability: Capability): boolean {

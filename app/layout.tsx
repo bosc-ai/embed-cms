@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   title: "EmbedCMS — a CMS for any website",
   description:
     "Publish blogs, articles, case studies and resources to any website with a single embed snippet. No replatforming required.",
+  // Google Search Console / OAuth domain verification. Renders
+  // <meta name="google-site-verification" content="..."> into every page head.
+  verification: {
+    google: "5HKhMvpk0y11q4gzFvGYY9kELHysPvHK_E8I7Gw-PC4",
+  },
 };
 
 export default function RootLayout({

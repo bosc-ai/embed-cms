@@ -271,6 +271,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <polyline points="14 2 14 8 20 8" />
     </>
   ),
+  insights: (
+    <>
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </>
+  ),
 };
 
 function Icon({
@@ -719,6 +726,24 @@ export default function ContentStudioDashboard({
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <div className="space-y-0.5">{MAIN_NAV.map((n) => navRow(n))}</div>
+
+        {/* Insights lives on its own route (not a view switch), so it's a Link. */}
+        <Link
+          href={`/dashboard/sites/${site.id}/insights`}
+          title={collapsed ? "Insights" : undefined}
+          className={cx(
+            "group relative mt-0.5 flex w-full items-center rounded-lg text-sm font-medium text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900",
+            collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2",
+          )}
+        >
+          <Icon name="insights" className="h-[18px] w-[18px] shrink-0" />
+          {!collapsed && <span className="flex-1 truncate text-left">Insights</span>}
+          {!collapsed && (
+            <span className="rounded-md bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#167a45]">
+              New
+            </span>
+          )}
+        </Link>
 
         {!collapsed && (
           <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Workspace</p>

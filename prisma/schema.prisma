@@ -104,6 +104,9 @@ model Site {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   posts  Post[]
+
+  integrations Integration[]
+  metrics      MetricDaily[]
 }
 
 model Post {
@@ -132,4 +135,61 @@ model Post {
 
   @@unique([siteId, slug])
   @@index([siteId, status])
+}
+
+// --- Marketing analytics integrations --------------------------------------
+// Each Site (a customer property) connects external analytics/ad accounts via
+// OAuth. We store the client's tokens (encrypted via lib/crypto) plus which
+// external account/property this Site maps to. A daily cron pulls metrics into
+// MetricDaily so the dashboard reads our own DB, never the live APIs.
+model Integration {
+  id       String @id @default(cuid())
+  siteId   String
+  provider String // google_analytics | google_search_console | google_business | google_ads | meta_ads
+  status   String @default("connected") // connected | expired | revoked | error
+  scopes   String @default("") // space-separated OAuth scopes granted
+
+  // OAuth tokens — encrypted at rest (AES-256-GCM). Never stored in plaintext.
+  accessToken  String? // encrypted
+  refreshToken String? // encrypted
+  expiresAt    DateTime? // access-token expiry
+
+  // Which external account/property this Site maps to (chosen after connect).
+  externalAccountId   String? // GA4 property id | GSC site url | Ads customer id | Meta ad account id
+  externalAccountName String? // human label shown in the UI
+  externalUserEmail   String? // the Google/Meta identity that granted access
+
+  lastSyncedAt DateTime?
+  lastError    String? // last sync/refresh error, if any
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, provider]) // one connection per provider per site (v1)
+  @@index([siteId])
+  @@index([status])
+}
+
+// Normalized daily metric rows. Every source lands in this one shape so the
+// dashboard queries stay provider-agnostic. `dimensions` is a JSON string of the
+// breakdown, e.g. {"page":"/blog/x"} or {"query":"best crm","campaign":"..."}.
+// Sync strategy: delete-then-insert per (siteId, provider, day) window, so a
+// re-sync is idempotent without a unique constraint on the JSON dimensions.
+model MetricDaily {
+  id         String   @id @default(cuid())
+  siteId     String
+  provider   String // matches Integration.provider
+  date       DateTime // the day this metric covers (UTC midnight)
+  metric     String // sessions | users | pageviews | clicks | impressions | position | spend | conversions | ...
+  value      Float    @default(0)
+  dimensions String   @default("{}") // JSON string: breakdown keys (page, query, campaign, ...)
+
+  createdAt DateTime @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, provider, date])
+  @@index([siteId, metric, date])
 }
