@@ -8,6 +8,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 import SiteConnectionWizard from "@/components/SiteConnectionWizard";
 import SiteBrandingFields from "@/components/SiteBrandingFields";
 import Logo from "@/components/Logo";
+import InsightsPanel from "@/components/insights/InsightsPanel";
 import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 
 /* -------------------------------------------------------------------------- */
@@ -56,7 +57,8 @@ type View =
   | "tags"
   | "templates"
   | "trash"
-  | "settings";
+  | "settings"
+  | "insights";
 
 /* -------------------------------------------------------------------------- */
 /*  Content-type vocabulary (single source of truth for labels + color)        */
@@ -727,23 +729,27 @@ export default function ContentStudioDashboard({
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <div className="space-y-0.5">{MAIN_NAV.map((n) => navRow(n))}</div>
 
-        {/* Insights lives on its own route (not a view switch), so it's a Link. */}
-        <Link
-          href={`/dashboard/sites/${site.id}/insights`}
+        {/* Insights — an in-place SPA view (no page navigation). */}
+        <button
+          type="button"
+          onClick={() => go("insights")}
           title={collapsed ? "Insights" : undefined}
           className={cx(
-            "group relative mt-0.5 flex w-full items-center rounded-lg text-sm font-medium text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-900",
+            "group relative mt-0.5 flex w-full items-center rounded-lg text-sm font-medium outline-none transition-colors",
             collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2",
+            view === "insights"
+              ? "bg-[#ecfdf3] text-[#167a45]"
+              : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
           )}
         >
           <Icon name="insights" className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && <span className="flex-1 truncate text-left">Insights</span>}
-          {!collapsed && (
+          {!collapsed && view !== "insights" && (
             <span className="rounded-md bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#167a45]">
               New
             </span>
           )}
-        </Link>
+        </button>
 
         {!collapsed && (
           <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Workspace</p>
@@ -1492,6 +1498,18 @@ export default function ContentStudioDashboard({
                     </ConfirmButton>
                   </form>
                 </section>
+              </div>
+            )}
+
+            {view === "insights" && (
+              <div className="fade-in">
+                <div className="mb-6">
+                  <h1 className="text-xl font-bold tracking-tight text-zinc-900">Insights</h1>
+                  <p className="mt-1 text-sm text-zinc-500">
+                    Traffic, rankings and blog performance for {site.name}.
+                  </p>
+                </div>
+                <InsightsPanel siteId={site.id} />
               </div>
             )}
           </div>
