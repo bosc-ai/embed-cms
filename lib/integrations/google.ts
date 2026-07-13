@@ -160,13 +160,13 @@ type ReportRows = {
   rows?: { dimensionValues?: { value: string }[]; metricValues?: { value: string }[] }[];
 };
 
-/** GA4 daily sessions / users / pageviews for the last 28 days. */
+/** GA4 daily sessions / users / pageviews for the last 90 days. */
 export async function fetchGa4Daily(propertyId: string, token: string): Promise<DailyPoint[]> {
   const data = await googlePost<ReportRows>(
     `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
     token,
     {
-      dateRanges: [{ startDate: "27daysAgo", endDate: "yesterday" }],
+      dateRanges: [{ startDate: "89daysAgo", endDate: "yesterday" }],
       dimensions: [{ name: "date" }],
       metrics: [{ name: "sessions" }, { name: "totalUsers" }, { name: "screenPageViews" }],
       orderBys: [{ dimension: { dimensionName: "date" } }],
@@ -217,7 +217,7 @@ export async function fetchGscDaily(siteUrl: string, token: string): Promise<Dai
   const data = await googlePost<GscRows>(
     `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
     token,
-    { startDate: ymd(daysAgo(30)), endDate: ymd(daysAgo(3)), dimensions: ["date"], rowLimit: 1000 },
+    { startDate: ymd(daysAgo(93)), endDate: ymd(daysAgo(3)), dimensions: ["date"], rowLimit: 1000 },
   );
   return (data.rows ?? []).map((r) => ({
     date: r.keys?.[0] ?? "", // already YYYY-MM-DD

@@ -73,6 +73,35 @@ export function avgSeries(points: SeriesPoint[]): number {
   return points.length ? sumSeries(points) / points.length : 0;
 }
 
+// The valid date-range windows the dashboard offers (days).
+export const RANGES = [7, 28, 90] as const;
+export type RangeDays = (typeof RANGES)[number];
+
+export function isRange(v: number): v is RangeDays {
+  return (RANGES as readonly number[]).includes(v);
+}
+
+/** Last `days` points of a series (already oldest-first). */
+export function sliceLast(points: SeriesPoint[], days: number): SeriesPoint[] {
+  return days > 0 && points.length > days ? points.slice(points.length - days) : points;
+}
+
+/** Split into the current window and the immediately prior one (for deltas). */
+export function splitPeriods(
+  points: SeriesPoint[],
+  days: number,
+): { cur: SeriesPoint[]; prev: SeriesPoint[] | null } {
+  const cur = sliceLast(points, days);
+  if (points.length < days * 2) return { cur, prev: null };
+  const prev = points.slice(points.length - days * 2, points.length - days);
+  return { cur, prev };
+}
+
+export function pctChange(cur: number, prev: number): number | null {
+  if (!Number.isFinite(prev) || prev === 0) return null;
+  return ((cur - prev) / prev) * 100;
+}
+
 /* ----------------------------- Blog performance --------------------------- */
 // Join each published Post to its own Search Console rankings + Analytics
 // traffic. We already know every post's URL (we publish it), which is what makes

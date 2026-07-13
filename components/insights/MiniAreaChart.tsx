@@ -1,23 +1,26 @@
-// A dependency-free area/line sparkline rendered as inline SVG. Pure and
+// A dependency-free area/line chart rendered as inline SVG. Pure and
 // server-renderable — no client JS. Stretches to its container width; the line
-// stays crisp via non-scaling-stroke.
+// stays crisp via non-scaling-stroke. Used for both KPI sparklines (small
+// height) and the larger trend charts.
 
 export default function MiniAreaChart({
   points,
-  color = "#0b6e5c",
-  height = 56,
+  color = "#22a45d",
+  height = 44,
+  baseline = false,
 }: {
   points: number[];
   color?: string;
   height?: number;
+  baseline?: boolean;
 }) {
   if (points.length === 0) {
-    return <div style={{ height }} className="rounded bg-zinc-50" aria-hidden />;
+    return <div style={{ height }} className="rounded-md bg-[#f4f4f5]" aria-hidden />;
   }
 
   const w = 320;
   const h = height;
-  const pad = 4;
+  const pad = 3;
   const max = Math.max(...points, 1);
   const min = Math.min(...points, 0);
   const range = max - min || 1;
@@ -32,6 +35,7 @@ export default function MiniAreaChart({
     .join(" ");
   const [ex, ey] = xy[xy.length - 1];
   const area = `${line} L${ex.toFixed(1)} ${h - pad} L${xy[0][0].toFixed(1)} ${h - pad} Z`;
+  const gid = `g-${color.replace("#", "")}-${h}`;
 
   return (
     <svg
@@ -40,9 +44,26 @@ export default function MiniAreaChart({
       className="w-full"
       style={{ height }}
       role="img"
-      aria-label="Trend over the last 28 days"
+      aria-label="Trend"
     >
-      <path d={area} fill={color} opacity={0.12} />
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.16" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {baseline && (
+        <line
+          x1={pad}
+          y1={h - pad}
+          x2={w - pad}
+          y2={h - pad}
+          stroke="#ececec"
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      <path d={area} fill={`url(#${gid})`} />
       <path
         d={line}
         fill="none"
