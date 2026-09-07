@@ -420,6 +420,19 @@ export async function adminSetUserStatusAction(formData: FormData) {
   revalidatePath(`/admin/users/${userId}`);
 }
 
+/** Super admin sets (or resets) a client's login password directly. */
+export async function adminSetPasswordAction(formData: FormData) {
+  const admin = await requireSuperAdmin();
+  const userId = String(formData.get("userId") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (target && target.role !== "superadmin" && userId !== admin.id && newPassword.length >= 8) {
+    await prisma.user.update({ where: { id: userId }, data: { password: await hashPassword(newPassword) } });
+  }
+  revalidatePath(`/admin/users/${userId}`);
+}
+
 /** Super admin assigns/updates a user's subscription plan + billing cycle. */
 export async function adminSetUserPlanAction(formData: FormData) {
   await requireSuperAdmin();

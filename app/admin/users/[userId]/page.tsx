@@ -19,6 +19,7 @@ import {
   adminSetUserStatusAction,
   adminImpersonateAction,
   adminSetUserPlanAction,
+  adminSetPasswordAction,
 } from "@/lib/actions";
 import ConfirmButton from "@/components/ConfirmButton";
 import SubmitButton from "@/components/SubmitButton";
@@ -206,6 +207,33 @@ export default async function AdminUserPage({
               <strong className="text-zinc-900">{limitText(PLANS[tier].limits.teamMembers)}</strong>
             </span>
           </div>
+        </section>
+      )}
+
+      {/* Login */}
+      {!protectedAccount && (
+        <section className="card card-pad">
+          <h2 className="font-semibold text-zinc-800">Login</h2>
+          <p className="mt-0.5 text-sm text-zinc-500">
+            Set a new password for this account — useful for a client who signed up with
+            Google only, or who needs a reset without email delivery.
+          </p>
+          <form action={adminSetPasswordAction} className="mt-4 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="userId" value={user.id} />
+            <label className="block">
+              <span className="label">New password</span>
+              <input
+                type="password"
+                name="newPassword"
+                placeholder="At least 8 characters"
+                minLength={8}
+                required
+                autoComplete="new-password"
+                className="input"
+              />
+            </label>
+            <SubmitButton pendingText="Saving…">Set password</SubmitButton>
+          </form>
         </section>
       )}
 

@@ -9,9 +9,11 @@ import Logo from "@/components/Logo";
 export default function AuthForm({
   mode,
   next,
+  googleError,
 }: {
   mode: "login" | "signup";
   next?: string;
+  googleError?: string | null;
 }) {
   const action = mode === "signup" ? signupAction : loginAction;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -39,7 +41,7 @@ export default function AuthForm({
 
         {/* Error banner — announced to screen readers, keeps its space-less
             layout stable, and never leaks which field was wrong on login. */}
-        {state.error && (
+        {(state.error || googleError) && (
           <div
             role="alert"
             aria-live="assertive"
@@ -61,11 +63,42 @@ export default function AuthForm({
               <line x1="12" y1="8" x2="12" y2="12" />
               <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
-            <span>{state.error}</span>
+            <span>{state.error || googleError}</span>
           </div>
         )}
 
-        <form action={formAction} className="mt-5 space-y-4">
+        <a
+          href={`/api/auth/google${nextQuery}`}
+          className="btn btn-secondary mt-5 flex w-full items-center justify-center gap-2"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.48a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.56-5.17 3.56-8.82z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3a7.4 7.4 0 0 1-11-3.89H.98v3.09A12 12 0 0 0 12 24z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.07 14.2A7.2 7.2 0 0 1 4.68 12c0-.76.13-1.5.37-2.2V6.71H.98A12 12 0 0 0 0 12c0 1.93.46 3.76 1.28 5.29z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 .98 6.71l4.09 3.09A7.16 7.16 0 0 1 12 4.75z"
+            />
+          </svg>
+          Continue with Google
+        </a>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
+          <span className="h-px flex-1 bg-[var(--border)]" />
+          or
+          <span className="h-px flex-1 bg-[var(--border)]" />
+        </div>
+
+        <form action={formAction} className="space-y-4">
           {next && <input type="hidden" name="next" value={next} />}
           {mode === "signup" && (
             <Field
